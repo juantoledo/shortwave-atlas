@@ -114,6 +114,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev
+          # The AppImage bundles these GStreamer plugins (bundleMediaFramework): WebKitGTK plays
+          # all audio through them, and the host's are built for a newer GStreamer than ours.
+          sudo apt-get install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio gstreamer1.0-alsa
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: matrix.sidecars
         with:
@@ -277,8 +280,14 @@ jobs:
           # Name every library the host still lacks at once, rather than one per release.
           (cd dist && "./$(basename "$app")" --appimage-extract > /dev/null)
           root=dist/squashfs-root/usr
-          missing=$(LD_LIBRARY_PATH="$root/lib:$root/lib/x86_64-linux-gnu" ldd "$root"/bin/* 2>/dev/null | grep 'not found' | sort -u || true)
+          missing=$(LD_LIBRARY_PATH="$root/lib:$root/lib/x86_64-linux-gnu" ldd "$root"/bin/* "$root"/lib/gstreamer-1.0/*.so 2>/dev/null | grep 'not found' | sort -u || true)
           [ -z "$missing" ] || { echo "::error::the AppImage needs host libraries:"; echo "$missing"; exit 1; }
+          # Without its own GStreamer plugins the AppImage plays no sound at all (rig or NET):
+          # the host's cannot load into the bundled GStreamer.
+          for p in coreelements app audioconvert audioresample autodetect pulseaudio alsa; do
+            [ -f "$root/lib/gstreamer-1.0/libgst$p.so" ] || { echo "::error::the AppImage lacks the GStreamer plugin $p"; exit 1; }
+          done
+          [ -f dist/squashfs-root/apprun-hooks/linuxdeploy-plugin-gstreamer.sh ] || { echo "::error::the AppImage lacks the GStreamer AppRun hook"; exit 1; }
           rm -rf dist/squashfs-root
           APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a "$app" &
           pid=$!
