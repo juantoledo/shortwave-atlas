@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.20.2](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.1...v0.20.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **deps:** bump cookie to 0.18.3 (RUSTSEC-2026-0594) ([0822182](https://github.com/juantoledo/shortwave-atlas/commit/082218249bd75536854b336ac17d42ae2fec3511))
+* **deps:** bump url to 2.5.9 (RUSTSEC-2026-0592) ([8893f21](https://github.com/juantoledo/shortwave-atlas/commit/8893f21c2565686aa13186891305cc714b7991ea))
+* **deps:** bump url to 2.5.9 (RUSTSEC-2026-0592) ([b65f481](https://github.com/juantoledo/shortwave-atlas/commit/b65f4818da71edd23ed713080025e68925154550))
+
 ## [0.20.1](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.0...v0.20.1) (2026-11-29)
 
 
