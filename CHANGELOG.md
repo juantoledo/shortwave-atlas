@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.0...v0.20.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **linux:** bundle GStreamer in the AppImage so it plays sound ([4ffb497](https://github.com/juantoledo/shortwave-atlas/commit/4ffb497a2bfd6679a2ba30fc377dd30b5387a031))
+
 ## [0.20.0](https://github.com/juantoledo/shortwave-atlas/compare/v0.19.0...v0.20.0) (2026-11-03)
 
 
