@@ -36,9 +36,7 @@ impl Profile {
                 if c.chars().count() > CALLSIGN_MAX
                     || !c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '/' || ch == '-')
                 {
-                    return Err(format!(
-                        "callsign: up to {CALLSIGN_MAX} letters, digits, '/' or '-'"
-                    ));
+                    return Err(format!("callsign: up to {CALLSIGN_MAX} letters, digits, '/' or '-'"));
                 }
                 Some(c)
             }
@@ -132,7 +130,10 @@ mod tests {
     #[test]
     fn normalizes() {
         let n = p(Some("  ca3abc "), Some("  FTDX10, 20 m EFHW  ")).normalized().unwrap();
-        assert_eq!(n, Profile { callsign: Some("CA3ABC".into()), receiver: Some("FTDX10, 20 m EFHW".into()), private: true });
+        assert_eq!(
+            n,
+            Profile { callsign: Some("CA3ABC".into()), receiver: Some("FTDX10, 20 m EFHW".into()), private: true }
+        );
         assert_eq!(p(Some("   "), Some("")).normalized().unwrap(), Profile { private: true, ..Profile::default() });
         assert_eq!(p(Some("ea-1234"), None).normalized().unwrap().callsign.as_deref(), Some("EA-1234"));
         assert_eq!(p(Some("CE3/W1AW/P"), None).normalized().unwrap().callsign.as_deref(), Some("CE3/W1AW/P"));

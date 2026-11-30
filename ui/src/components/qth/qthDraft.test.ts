@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Info } from '../../types/generated/Info';
-import { autoName, changed, coordsText, draftFrom, fmtLatLon, shouldSetup, toProfile, toQth } from './qthForm';
+import { autoName, changed, coordsText, draftFrom, fmtLatLon, shouldSetup, toProfile, toQth } from './qthDraft';
 
 const info = (over: Partial<Info> = {}): Info => ({
   version: '0.0.0',

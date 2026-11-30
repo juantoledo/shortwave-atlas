@@ -62,7 +62,7 @@ import type { Mode } from './types/generated/Mode';
 import type { OffSchedule } from './types/generated/OffSchedule';
 import type { Period } from './types/generated/Period';
 import type { LatLon } from './geo/geo';
-import { shouldSetup } from './components/qth/qthForm';
+import { shouldSetup } from './components/qth/qthDraft';
 import type { ScanSpeed } from './types/generated/ScanSpeed';
 import type { SiteDot } from './types/generated/SiteDot';
 import type { StationRow } from './types/generated/StationRow';

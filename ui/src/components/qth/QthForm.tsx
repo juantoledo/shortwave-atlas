@@ -10,7 +10,7 @@ import { useT } from '../../i18n';
 import type { Info } from '../../types/generated/Info';
 import type { QthCountry } from '../../types/generated/QthCountry';
 import { Dropdown } from '../Dropdown';
-import { autoName, changed, coordsText, draftFrom, fmtLatLon, toProfile, toQth, type QthDraft } from './qthForm';
+import { autoName, changed, coordsText, draftFrom, fmtLatLon, toProfile, toQth, type QthDraft } from './qthDraft';
 
 /** Typing pauses this long before the core reads the place box. */
 const PARSE_MS = 350;

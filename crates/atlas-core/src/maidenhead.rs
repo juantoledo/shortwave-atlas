@@ -208,7 +208,14 @@ mod tests {
     fn free_text() {
         let santiago = |l: Location| (l.lat, l.lon, l.grid);
         let want = (-33.45, -70.67, "FF46pn".to_string());
-        for t in ["-33.45, -70.67", "-33.45 -70.67", "33.45S 70.67W", "33.45° S, 70.67° W", "33.45s,70.67w", "\u{2212}33.45, \u{2212}70.67"] {
+        for t in [
+            "-33.45, -70.67",
+            "-33.45 -70.67",
+            "33.45S 70.67W",
+            "33.45° S, 70.67° W",
+            "33.45s,70.67w",
+            "\u{2212}33.45, \u{2212}70.67",
+        ] {
             assert_eq!(santiago(parse_location(t).unwrap()), want, "{t}");
         }
         assert_eq!(parse_location(" ff46pn ").unwrap().grid, "FF46pn");

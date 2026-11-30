@@ -32,9 +32,7 @@ use serde_json::Value;
 use tokio::sync::OnceCell;
 
 use crate::audio::{backend, sound_cards, AudioHub};
-use crate::config::{
-    save_audio, save_lang, save_net, save_net_buffer, save_rig, save_server, save_update, AppConfig,
-};
+use crate::config::{save_audio, save_lang, save_net, save_net_buffer, save_rig, save_server, save_update, AppConfig};
 use crate::favorites::FavoriteService;
 use crate::listening::ListeningService;
 use crate::net::NetService;
