@@ -85,6 +85,9 @@ pub struct Session {
     /// 1 (on the air all the time) to 5 (under an hour a week).
     #[serde(default)]
     pub rarity: Option<u8>,
+    /// The listener's receiver and antenna at the time (`Profile::rx`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub receiver: Option<String>,
 }
 
 impl Session {
@@ -161,6 +164,8 @@ fn near(a: u32, b: u32) -> bool {
 pub struct Ctx<'a> {
     pub cat: &'a Catalog,
     pub qth: LatLon,
+    /// Receiver and antenna, stamped on new sessions.
+    pub receiver: Option<&'a str>,
 }
 
 /// A session opening or ending.
@@ -295,6 +300,7 @@ impl Tracker {
             avg_db: None,
             sky: None,
             rarity: None,
+            receiver: ctx.receiver.map(Into::into),
         };
         let hint = self
             .hint
@@ -455,7 +461,7 @@ pub(crate) mod tests {
     #[test]
     fn dwell_then_a_session_until_the_rig_moves() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         let mut t = Tracker::default();
         // 25 s is not listening
         assert!(feed(&mut t, &ctx, &on(6_070_000, Some(-20)), T0, T0 + 25).is_empty());
@@ -478,7 +484,7 @@ pub(crate) mod tests {
     #[test]
     fn scans_power_and_gaps() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         let mut t = Tracker::new(10, 20);
         feed(&mut t, &ctx, &on(6_070_000, None), T0, T0 + 10);
         assert!(t.open(T0 + 10).is_some());
@@ -507,7 +513,7 @@ pub(crate) mod tests {
     #[test]
     fn a_station_going_off_the_air_splits_the_session() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         // Radio Bulgaria, 5910 kHz 14:30-15:00
         let at = T0 + 14 * 3600 + 50 * 60;
         let mut t = Tracker::new(10, 20);
@@ -522,7 +528,7 @@ pub(crate) mod tests {
     #[test]
     fn the_listeners_pick_wins() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         // 05:30: BBC on 9410 and 9411 kHz, both within the tolerance of 9410
         let at = T0 + 5 * 3600 + 30 * 60;
         let mut t = Tracker::new(10, 20);
@@ -551,7 +557,7 @@ pub(crate) mod tests {
     #[test]
     fn a_pick_sent_with_the_tune_survives_the_rig_catching_up() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         let at = T0 + 5 * 3600 + 30 * 60;
         let target = cat.stations().find(|s| s.freq_hz == 9_411_000).unwrap();
         // listening to CRI on 6070; the listener picks BBC 9411: the pick arrives first
@@ -572,7 +578,7 @@ pub(crate) mod tests {
     #[test]
     fn a_station_picked_off_the_air_does_not_split() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         // Radio Bulgaria (14:30-15:00) picked at 16:00 on its frequency
         let at = T0 + 16 * 3600;
         let rb = cat.stations().find(|s| s.name == "Radio Bulgaria").unwrap();
@@ -587,7 +593,7 @@ pub(crate) mod tests {
     #[test]
     fn lines_and_clearing() {
         let cat = catalog();
-        let ctx = Ctx { cat: &cat, qth: QTH };
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: None };
         let mut t = Tracker::new(0, 20);
         feed(&mut t, &ctx, &on(6_070_000, Some(3)), T0, T0 + 5);
         let s = t.close().unwrap();
@@ -600,7 +606,8 @@ pub(crate) mod tests {
         assert_eq!((list.len(), bad, &list[0]), (2, 1, &s));
         // an older line without the optional fields still reads
         let (old, bad) = parse_lines(r#"{"v":1,"id":"a","start":1,"end":2,"freq_hz":9000000,"band":"oob"}"#);
-        assert_eq!((old.len(), bad, old[0].station.is_none()), (1, 0, true));
+        assert_eq!((old.len(), bad, old[0].station.is_none(), old[0].receiver.is_none()), (1, 0, true, true));
+        assert!(!to_line(&s).contains("\"receiver\""), "no receiver: no key");
 
         let mut l = list.clone();
         assert_eq!(clear_before(&mut l, Some(T0 + 1000)), 1);
@@ -615,5 +622,17 @@ pub(crate) mod tests {
         assert_eq!(dedupe(&mut l), 0);
         let mut many = vec![s; MAX_SESSIONS + 3];
         assert!(trim(&mut many) && many.len() == MAX_SESSIONS);
+    }
+
+    #[test]
+    fn sessions_carry_the_receiver() {
+        let cat = catalog();
+        let ctx = Ctx { cat: &cat, qth: QTH, receiver: Some("FTDX10, 20 m EFHW") };
+        let mut t = Tracker::new(0, 20);
+        feed(&mut t, &ctx, &on(6_070_000, Some(3)), T0, T0 + 5);
+        let s = t.close().unwrap();
+        assert_eq!(s.receiver.as_deref(), Some("FTDX10, 20 m EFHW"));
+        let (back, _) = parse_lines(&to_line(&s));
+        assert_eq!(back, [s]);
     }
 }

@@ -61,7 +61,8 @@ import type { Candidate } from './types/generated/Candidate';
 import type { Mode } from './types/generated/Mode';
 import type { OffSchedule } from './types/generated/OffSchedule';
 import type { Period } from './types/generated/Period';
-import type { Qth } from './types/generated/Qth';
+import type { LatLon } from './geo/geo';
+import { shouldSetup } from './components/qth/qthDraft';
 import type { ScanSpeed } from './types/generated/ScanSpeed';
 import type { SiteDot } from './types/generated/SiteDot';
 import type { StationRow } from './types/generated/StationRow';
@@ -75,6 +76,7 @@ const StationForm = lazy(() => import('./components/StationForm').then((m) => ({
 const StatsView = lazy(() => import('./components/stats/StatsView').then((m) => ({ default: m.StatsView })));
 const Tour = lazy(() => import('./components/Tour').then((m) => ({ default: m.Tour })));
 const Welcome = lazy(() => import('./components/Welcome').then((m) => ({ default: m.Welcome })));
+const QthSetup = lazy(() => import('./components/qth/QthSetup').then((m) => ({ default: m.QthSetup })));
 
 const MSG_MS = 6000;
 /** How long the rows a finished scan heard stay lit. */
@@ -101,6 +103,10 @@ export function App() {
   const { status: remote } = useRemote(api, api?.transport.kind === 'tauri' ? REMOTE_LAMP_MS : null);
   const display = useDisplay();
   const welcome = useWelcome();
+  // the first-run dialog: until a QTH is chosen, after the welcome splash; Later puts it off
+  // until the next start
+  const [setupLater, setSetupLater] = useState(false);
+  const setupOpen = shouldSetup(info, setupLater, welcome.open);
   const [sheet, setSheet] = useState<SheetState>(null);
   // the view, the list's filters, the station picked and the camera come back on this device
   // (usePersisted)
@@ -128,7 +134,7 @@ export function App() {
   // the tour walks the views and leaves the listener on the one they were on; the tips wait
   // while anything covers the window
   const tour = useTour();
-  const tips = useTipsState(welcome.open || tour.open || sheet !== null);
+  const tips = useTipsState(welcome.open || setupOpen || tour.open || sheet !== null);
   const tourFrom = useRef<View | null>(null);
   const startTour = () => {
     tourFrom.current = view;
@@ -168,8 +174,39 @@ export function App() {
   const { dial, reload: reloadDial } = useDial(api, `${rig.link},${rig.power}`);
   const coverage = dial?.coverage ?? DEFAULT_COVERAGE;
   const { freqHz, tune } = useTuning(api, rig.freq_hz, coverage, onError);
-  const [qth, setQth] = useState<Qth | null>(null);
-  useEffect(() => { if (info) setQth(info.qth); }, [info]);
+  // the QTH changes only from its form (the first-run dialog, Settings → My QTH), on Save
+  const qth = info?.qth ?? null;
+  const callsign = info?.profile.callsign ?? null;
+  /** The QTH as its pin shows it: with the callsign. */
+  const pinQth = useMemo(() => (qth && callsign ? { ...qth, name: `${qth.name} · ${callsign}` } : qth), [qth, callsign]);
+  /** Picking the QTH on the map for its form: where to look first, and who gets the click. Its
+   *  dialog or sheet steps aside meanwhile; Escape gives up. */
+  const [picking, setPicking] = useState<{ at: LatLon | null; done: (p: LatLon) => void } | null>(null);
+  const startPick = (at: LatLon | null, done: (p: LatLon) => void) => {
+    // the map in sight: not Stats, the timetable, or (phones) another view
+    setPage('main');
+    if (display.map === 'timetable') display.setMap('globe');
+    if (phone) setViewRaw('globe');
+    setPicking({ at, done });
+  };
+  const onPick = useMemo(() => (picking ? (p: LatLon) => { setPicking(null); picking.done(p); } : null), [picking]);
+  useEffect(() => {
+    if (!picking) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setPicking(null);
+    };
+    document.addEventListener('keydown', esc, true);
+    return () => document.removeEventListener('keydown', esc, true);
+  }, [picking]);
+  // a tour asked for in the welcome splash waits for the first-run dialog
+  const tourAfterSetup = useRef(false);
+  const closeSetup = () => {
+    setSetupLater(true);
+    if (tourAfterSetup.current) { tourAfterSetup.current = false; startTour(); }
+  };
 
   const now = useNow(20_000);
   // the catalog's generation: station ids hold within one, so whatever keeps them reloads
@@ -361,11 +398,9 @@ export function App() {
     }
     setPowerBusy(false);
   };
-  const moveQth = useCallback((q: Qth) => {
-    setQth(q);
-    // the QTH's ITU region sets some band edges
-    api?.setQth(q).then(reloadDial, onError);
-  }, [api, reloadDial, onError]);
+  // the QTH's ITU region sets some band edges
+  const qthSaved = useCallback(() => { reloadInfo(); reloadDial(); }, [reloadInfo, reloadDial]);
+  const setLang = useCallback((lang: string | null) => { api?.setLang(lang).then(reloadInfo, onError); }, [api, reloadInfo, onError]);
   const onGlobeTouched = useCallback(() => setTouchedGlobe(true), []);
 
   // the band dial draws the running scan of its band, else the band's last scan, each over the
@@ -539,7 +574,7 @@ export function App() {
     // a hidden panel only shows after the change renders
     if (hidden) requestAnimationFrame(go);
   };
-  useKeys(sheet !== null || askOff || welcome.open || tour.open, (a: Action) => {
+  useKeys(sheet !== null || askOff || welcome.open || setupOpen || picking !== null || tour.open, (a: Action) => {
     switch (a.kind) {
       case 'search':
         setPage('main');
@@ -605,7 +640,7 @@ export function App() {
     <I18nProvider value={t}>
       <NamesProvider value={names}>
       <TipsProvider value={tips}>
-      <div className="app" data-view={view} data-page={page === 'stats' ? 'stats' : undefined} data-folded={folds.attr || undefined} data-globe={display.fullGlobe ? 'full' : 'framed'} data-map={display.map}>
+      <div className="app" data-picking={picking ? '' : undefined} data-view={view} data-page={page === 'stats' ? 'stats' : undefined} data-folded={folds.attr || undefined} data-globe={display.fullGlobe ? 'full' : 'framed'} data-map={display.map}>
         <TopBar
           info={info}
           chrome={api ? chromeFor(api.transport.kind, info?.os) : null}
@@ -652,12 +687,13 @@ export function App() {
               sel={on && !netNow ? sel : null}
               net={netPin}
               listening={audioOn}
-              qth={qth}
+              qth={pinQth!}
               frame={frame}
               onFrame={toggleFrame}
               paused={page === 'stats' || (phone && view !== 'globe')}
               onInteract={onGlobeTouched}
-              onQth={moveQth}
+              onPick={onPick}
+              lookAt={picking?.at ?? null}
               failedMsg={t.globeFailed}
               sites={globeSites}
               meter={on && !netNow ? meter : null}
@@ -841,11 +877,22 @@ export function App() {
         <ViewTabs className="nav" views={['globe', 'station', 'browse']} current={view} onView={setView} count={shortCount} />
 
         <p className="toast" role="alert">{msg && t.error(msg)}</p>
+        {picking && (
+          <div className="pick-banner" role="status">
+            <span>{t.qthPickBanner}</span>
+            <button className="btn" type="button" onClick={() => setPicking(null)}>{t.cancel}</button>
+          </div>
+        )}
 
         <Suspense fallback={null}>
-        {sheet?.kind === 'settings' && api && (
+        {sheet?.kind === 'settings' && api && info && (
           <Settings
             api={api}
+            info={info}
+            hidden={picking !== null}
+            onPick={startPick}
+            onQthSaved={qthSaved}
+            onLang={setLang}
             os={info?.os ?? 'linux'}
             rig={rig}
             update={update}
@@ -899,7 +946,24 @@ export function App() {
         {welcome.open && (
           <Welcome
             offerTour={!tour.done}
-            onClose={(dontShow, go) => { welcome.close(dontShow); if (go) startTour(); }}
+            onClose={(dontShow, go) => {
+              welcome.close(dontShow);
+              if (!go) return;
+              // the first-run dialog comes first
+              if (shouldSetup(info, setupLater, false)) tourAfterSetup.current = true;
+              else startTour();
+            }}
+          />
+        )}
+        {setupOpen && api && info && (
+          <QthSetup
+            api={api}
+            info={info}
+            hidden={picking !== null}
+            onLang={setLang}
+            onPick={startPick}
+            onSaved={() => { qthSaved(); closeSetup(); }}
+            onLater={closeSetup}
           />
         )}
         {tour.open && <Tour index={tour.index} onShow={showStep} onIndex={tour.go} onClose={endTour} />}

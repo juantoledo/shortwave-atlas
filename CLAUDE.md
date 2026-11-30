@@ -14,6 +14,11 @@ See README.md for layout and commands.
   internet station's decoded server-side (NET band) while one plays instead. No other audio
   transport. And the WebSocket refuses `Call::InstallUpdate` and `Call::SetRemote`: only the
   desktop window may restart the app on the host or change remote access.
+- The QTH changes only through its form (first-run `QthSetup`, Settings → My QTH; a map click
+  counts only in its "Pick on map" mode) and `Call::SetQth`, saved in `qth.json`. Callsign,
+  receiver and privacy are `atlas_core::profile` (`profile.json`); grid locators are
+  `atlas_core::maidenhead`. While the profile is private, `server.rs` shows browsers on other
+  machines only the grid square (`profile::redact`) and refuses their `SetQth`/`SetProfile`.
 - Remote access: `atlas-server/src/remote.rs` (`RemoteServer`) starts and stops `server.rs` while
   the app runs; the desktop serves its embedded UI (`UiSource::Embedded`). Addresses, QR codes
   and bind failures are `atlas_core::remote`. There is no password: the page warns before it

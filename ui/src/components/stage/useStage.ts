@@ -111,12 +111,16 @@ export interface StageInput {
   scan: { pings: readonly ScanPing[]; floorDb: number | null } | null;
   /** A scan that just ended (`key`: its id) and the sites of the stations it logged. */
   finale: { key: string; sites: readonly number[] } | null;
+  /** Picking the QTH on the map: fly over this spot first (where the QTH form starts from). */
+  lookAt: LatLon | null;
 }
 
 /** What App hands either view (Globe.tsx picks one). */
 export interface ViewProps extends StageInput {
   onFrame: () => void;
-  onQth: (q: Qth) => void;
+  /** Picking the QTH on the map: a click there gives its position. Otherwise clicks never move
+   *  the QTH (Settings → My QTH does). */
+  onPick: ((p: LatLon) => void) | null;
   activeSite: number | null;
   /** Sites of stations a band scan logged. */
   loggedSites: ReadonlySet<number>;
@@ -152,7 +156,7 @@ export interface Stage {
   hover(on: boolean): void;
 }
 
-export function useStage({ sel, net, listening, qth, frame: framing, paused, onInteract, sites, mode, meter, scan, finale }: StageInput): Stage {
+export function useStage({ sel, net, listening, qth, frame: framing, paused, onInteract, sites, mode, meter, scan, finale, lookAt }: StageInput): Stage {
   const cam = useRef<Camera | null>(null);
   const [ready, setReady] = useState(false);
   const [fx, setFx] = useState<Fx>(NO_FX);
@@ -302,6 +306,13 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
     grab();
     home();
   }, [grab, home]);
+
+  // picking the QTH: over the spot the form starts from
+  useEffect(() => {
+    if (!ready || !lookAt) return;
+    grab();
+    fly(lookAt.lat, lookAt.lon, fit(HOME_ALT), 1600, 0.2);
+  }, [ready, lookAt?.lat, lookAt?.lon]);
 
   const zoom = useCallback((k: number) => {
     grab();

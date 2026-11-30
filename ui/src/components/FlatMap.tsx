@@ -126,8 +126,8 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
   /** What the frame loop draws: the latest props and choreography. */
   const scene = useRef({ sites, activeSite, loggedSites, listenedSites, rings: stage.rings, arcs: stage.arcs, sky: stage.sky, pins: stage.pins, path: stage.fx.path, qth });
   scene.current = { sites, activeSite, loggedSites, listenedSites, rings: stage.rings, arcs: stage.arcs, sky: stage.sky, pins: stage.pins, path: stage.fx.path, qth };
-  const handlers = useRef({ onQth: props.onQth, onSite: props.onSite, siteLabel: props.siteLabel, onInteract: props.onInteract });
-  handlers.current = { onQth: props.onQth, onSite: props.onSite, siteLabel: props.siteLabel, onInteract: props.onInteract };
+  const handlers = useRef({ onPick: props.onPick, onSite: props.onSite, siteLabel: props.siteLabel, onInteract: props.onInteract });
+  handlers.current = { onPick: props.onPick, onSite: props.onSite, siteLabel: props.siteLabel, onInteract: props.onInteract };
   useEffect(() => {
     dirty.current = true; // a render: something may have changed
   });
@@ -458,7 +458,9 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
     const ps = pointers.current;
     if (!ps.delete(e.pointerId)) return;
     if (ps.size > 0 || press.current.dragged || e.type === 'pointercancel') return;
-    const p = local(e), site = siteAt(p.x, p.y);
+    const p = local(e), pick = handlers.current.onPick;
+    // a click moves the QTH only while picking it (Settings → My QTH)
+    const site = pick ? null : siteAt(p.x, p.y);
     if (site) {
       handlers.current.onSite(site.id);
       return;
@@ -468,7 +470,7 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
     if (lat > 90 || lat < -90) return;
     const lon = wrapLon(at.lon + (p.x - at.cx) / at.ppd);
     handlers.current.onInteract();
-    handlers.current.onQth({ name: `${lat.toFixed(1)}°, ${lon.toFixed(1)}°`, lat, lon });
+    pick?.({ lat, lon });
   };
   const onPointerLeave = () => {
     if (!pointers.current.size) showTip(null);

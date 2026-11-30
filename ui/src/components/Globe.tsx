@@ -70,8 +70,8 @@ function GlobeView(props: ViewProps) {
   const texture = useRef<{ tex: Texture; night: Night; off: () => void } | null>(null);
   /** The route's line, drawn on as `routeProgress` goes. */
   const routing = useRef<Line | null>(null);
-  const handlers = useRef({ onQth: props.onQth, onSite: props.onSite, siteLabel: props.siteLabel });
-  handlers.current = { onQth: props.onQth, onSite: props.onSite, siteLabel: props.siteLabel };
+  const handlers = useRef({ onPick: props.onPick, onSite: props.onSite, siteLabel: props.siteLabel });
+  handlers.current = { onPick: props.onPick, onSite: props.onSite, siteLabel: props.siteLabel };
   const fit = useCallback((alt: number) => fitAltitude(alt, shape.current.viewW, shape.current.viewH, shape.current.canvasH), [shape]);
 
   // a taller view may pull back further
@@ -194,11 +194,16 @@ function GlobeView(props: ViewProps) {
     return siteColor(d as SiteDot, id === activeSite, loggedSites.has(id), listenedSites.get(id));
   }, [activeSite, loggedSites, listenedSites]);
   const pointLabel = useCallback((d: object) => siteTip(d as SiteDot, handlers.current.siteLabel(d as SiteDot)), []);
+  // a click moves the QTH only while picking it (Settings → My QTH)
   const onGlobeClick = useCallback((c: { lat: number; lng: number }) => {
     props.onInteract();
-    handlers.current.onQth({ name: `${c.lat.toFixed(1)}°, ${c.lng.toFixed(1)}°`, lat: c.lat, lon: c.lng });
+    handlers.current.onPick?.({ lat: c.lat, lon: c.lng });
   }, [props.onInteract]);
-  const onPointClick = useCallback((d: object) => handlers.current.onSite((d as SiteDot).id), []);
+  const onPointClick = useCallback((d: object) => {
+    const s = d as SiteDot, pick = handlers.current.onPick;
+    if (pick) pick({ lat: s.lat, lon: s.lon });
+    else handlers.current.onSite(s.id);
+  }, []);
 
   return (
     <>

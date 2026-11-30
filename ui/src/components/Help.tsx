@@ -85,7 +85,7 @@ function Extra({ topic, version, meta, api, offered, onTour, onTipsReset }: Extr
       <>
         <ul className="help-list">
           <li>{touch ? t.dragToRotateTouch : t.dragToRotate}</li>
-          <li>{touch ? t.tapForQth : t.clickForQth}</li>
+          <li>{t.qthHint}</li>
           <li>{touch ? t.tapSite : t.clickSite}</li>
         </ul>
         <ul className="legend-list">

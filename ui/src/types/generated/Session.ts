@@ -41,4 +41,8 @@ best_db: number | null, avg_db: number | null, sky: Sky | null,
 /**
  * 1 (on the air all the time) to 5 (under an hour a week).
  */
-rarity: number | null, };
+rarity: number | null, 
+/**
+ * The listener's receiver and antenna at the time (`Profile::rx`).
+ */
+receiver?: string | null, };

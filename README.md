@@ -147,7 +147,11 @@ a missing `audio` group or a refused microphone permission (Windows, macOS).
 
 To configure by hand, copy `docs/swatlas.example.toml` to `~/.config/swatlas/swatlas.toml`. The
 desktop app and the server share it. The prototype's environment variables (`RIGCTLD_PORT`, `WEB_BIND`, `AUDIO_DEVICE`, ...)
-still work as overrides. A QTH picked by clicking the globe is saved in `~/.config/swatlas/qth.json`.
+still work as overrides. The QTH is set on the first start, or any time in **Settings → My QTH**
+(a country, a Maidenhead grid locator, coordinates or a pick on the map; clicks on the map never move
+it on their own). It is saved in `~/.config/swatlas/qth.json`; the callsign, receiver and the QTH's
+privacy for remote browsers in `profile.json` beside it. `[qth]` in the TOML is only the starting
+point, and `lang` (en, es) can also be set in **Settings → Display**.
 
 Rig-specific notes live in `docs/rigs/` (start with `ftdx10.md`).
 

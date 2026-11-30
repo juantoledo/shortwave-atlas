@@ -17,7 +17,7 @@ port = 4532                   # rigctld always listens on 127.0.0.1 only
 # host = "127.0.0.1"          # external only
 # rigctld = "rigctld"         # executable
 
-[qth]                         # starting QTH; a click on the globe overrides it (saved in qth.json)
+[qth]                         # starting QTH; Settings → My QTH overrides it (saved in qth.json)
 name = "Santiago, Chile"
 lat = -33.45
 lon = -70.67

@@ -8,17 +8,20 @@
 //!
 //! Remote browsers may not install updates or change remote access: `Call::InstallUpdate`
 //! restarts the app on the host, and `Call::SetRemote` could cut them off, so only the desktop
-//! window can send them.
+//! window can send them. While the profile is private, a browser on another machine sees only
+//! the QTH's grid square (`atlas_core::profile::redact`) and may not change the QTH or profile.
 
 use std::convert::Infallible;
+use std::net::SocketAddr;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use atlas_core::api::{ApiError, Call, ClientMsg, ErrorKind, ServerMsg};
+use atlas_core::profile::{public_qth, redact, refused_while_private};
 use axum::body::Body;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
 use axum::http::{header, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -98,7 +101,9 @@ struct Ctx {
     live: Live,
 }
 
-/// No password: whoever reaches the port can use the app (the page warns beyond loopback).
+/// No password: whoever reaches the port can use the app (the page warns beyond loopback). Serve
+/// it with `into_make_service_with_connect_info::<SocketAddr>()`: the QTH's privacy depends on
+/// where a browser connects from.
 pub fn router(atlas: Arc<Atlas>, ui: Option<UiSource>, live: Live) -> Router {
     let ctx = Ctx { atlas, live };
     let static_files = match ui {
@@ -130,11 +135,38 @@ fn embedded(get: &Embedded, uri: &Uri) -> Response {
         .expect("valid response")
 }
 
-async fn ws(State(ctx): State<Ctx>, up: WebSocketUpgrade) -> Response {
-    up.on_upgrade(move |socket| session(socket, ctx.atlas, ctx.live))
+async fn ws(State(ctx): State<Ctx>, ConnectInfo(peer): ConnectInfo<SocketAddr>, up: WebSocketUpgrade) -> Response {
+    let away = !peer.ip().to_canonical().is_loopback();
+    up.on_upgrade(move |socket| session(socket, ctx.atlas, ctx.live, away))
 }
 
-async fn session(socket: WebSocket, atlas: Arc<Atlas>, live: Live) {
+/// Run a browser's call. `away`: it connected from another machine.
+pub(crate) async fn remote_call(atlas: &Atlas, call: Call, away: bool) -> Result<serde_json::Value, ApiError> {
+    let hidden = away && atlas.profile().private;
+    let result = match call {
+        Call::InstallUpdate => Err(ApiError {
+            kind: ErrorKind::Invalid,
+            message: "Install updates from the Shortwave Atlas window on the host.".into(),
+        }),
+        Call::SetRemote(_) => Err(ApiError {
+            kind: ErrorKind::Invalid,
+            message: "Change remote access from the Shortwave Atlas window on the host.".into(),
+        }),
+        call if hidden && refused_while_private(&call) => Err(ApiError {
+            kind: ErrorKind::Invalid,
+            message: "The QTH is private: change it from the Shortwave Atlas window on the host.".into(),
+        }),
+        call => atlas.call(call).await,
+    };
+    result.map(|mut v| {
+        if hidden {
+            redact(&mut v, &public_qth(&atlas.qth()));
+        }
+        v
+    })
+}
+
+async fn session(socket: WebSocket, atlas: Arc<Atlas>, live: Live, away: bool) {
     let _counted = Connected::new(&live.clients);
     let stopped = live.stopped();
     tokio::pin!(stopped);
@@ -172,17 +204,7 @@ async fn session(socket: WebSocket, atlas: Arc<Atlas>, live: Live) {
         // one task per call: a slow power-on must not hold up lookups
         let (atlas, tx) = (atlas.clone(), tx.clone());
         tokio::spawn(async move {
-            let result = match call {
-                Call::InstallUpdate => Err(ApiError {
-                    kind: ErrorKind::Invalid,
-                    message: "Install updates from the Shortwave Atlas window on the host.".into(),
-                }),
-                Call::SetRemote(_) => Err(ApiError {
-                    kind: ErrorKind::Invalid,
-                    message: "Change remote access from the Shortwave Atlas window on the host.".into(),
-                }),
-                call => atlas.call(call).await,
-            };
+            let result = remote_call(&atlas, call, away).await;
             let reply = match result {
                 Ok(v) => ServerMsg::Reply { id, ok: Some(v), err: None },
                 Err(e) => ServerMsg::Reply { id, ok: None, err: Some(e) },
@@ -226,7 +248,7 @@ mod tests {
         let live = Live { stop: rx, clients: Arc::default() };
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
-        let app = router(atlas, ui, live);
+        let app = router(atlas, ui, live).into_make_service_with_connect_info::<SocketAddr>();
         tokio::spawn(async move { axum::serve(listener, app).await });
         (port, tx)
     }
@@ -240,6 +262,38 @@ mod tests {
         s.read_to_end(&mut buf).await.unwrap();
         let text = String::from_utf8_lossy(&buf).into_owned();
         (text[9..12].parse().unwrap(), text)
+    }
+
+    #[tokio::test]
+    async fn a_private_qth_is_only_a_square_away_from_the_host() {
+        use atlas_core::api::Qth;
+        use atlas_core::profile::Profile;
+        let atlas = Atlas::start(AppConfig::default(), None, None, crate::app::tests::no_updates()).unwrap();
+        let exact = Qth { name: "Home".into(), lat: -33.4512, lon: -70.6634 };
+        atlas.call(Call::SetQth(exact.clone())).await.unwrap();
+
+        // not private: everyone sees the QTH
+        let info = remote_call(&atlas, Call::Info, true).await.unwrap();
+        assert_eq!((info["qth"]["name"].as_str(), info["qth_hidden"].as_bool()), (Some("Home"), Some(false)));
+
+        atlas.call(Call::SetProfile(Profile { private: true, ..Profile::default() })).await.unwrap();
+        let info = remote_call(&atlas, Call::Info, true).await.unwrap();
+        assert_eq!(
+            (info["qth"]["name"].as_str(), info["qth_grid"].as_str(), info["qth_hidden"].as_bool()),
+            (Some("FF46"), Some("FF46"), Some(true))
+        );
+        assert!(!info.to_string().contains("-33.4512"), "{info}");
+        for call in [Call::SetQth(exact.clone()), Call::SetProfile(Profile::default())] {
+            assert_eq!(remote_call(&atlas, call, true).await.unwrap_err().kind, ErrorKind::Invalid);
+        }
+        assert_eq!(atlas.qth(), exact);
+        assert!(atlas.profile().private);
+
+        // a browser on the host itself sees and may change everything
+        let info = remote_call(&atlas, Call::Info, false).await.unwrap();
+        assert_eq!((info["qth"]["name"].as_str(), info["qth_hidden"].as_bool()), (Some("Home"), Some(false)));
+        remote_call(&atlas, Call::SetProfile(Profile::default()), false).await.unwrap();
+        assert!(!atlas.profile().private);
     }
 
     #[tokio::test]
