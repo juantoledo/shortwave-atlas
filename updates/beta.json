@@ -1,51 +1,51 @@
 {
-  "version": "0.20.0",
-  "notes": "## [0.20.0](https://github.com/juantoledo/shortwave-atlas/compare/v0.19.0...v0.20.0) (2026-11-03)\r\n\r\n\r\n### Features\r\n\r\n* **eibi:** EiBi sked-b26.csv schedule ([bc22b0f](https://github.com/juantoledo/shortwave-atlas/commit/bc22b0f654207e3f17537720dddf3174b8bf84ad))\r\n* **eibi:** EiBi sked-b26.csv schedule ([fc58a39](https://github.com/juantoledo/shortwave-atlas/commit/fc58a39bf9458ec1355ac7ff23b86e1ccfa5b8ce))\r\n\r\n\r\n### Bug Fixes\r\n\r\n* **deps:** bump pulldown-cmark and async-executor ([e6770aa](https://github.com/juantoledo/shortwave-atlas/commit/e6770aa20ad508f95e3b2830f3f9084fc9cb5798))\r\n\r\n## What's Changed\r\n* feat(eibi): EiBi sked-b26.csv schedule by @github-actions[bot] in https://github.com/juantoledo/shortwave-atlas/pull/67\r\n* chore(main): release 0.20.0 by @github-actions[bot] in https://github.com/juantoledo/shortwave-atlas/pull/68\r\n\r\n\r\n**Full Changelog**: https://github.com/juantoledo/shortwave-atlas/compare/v0.19.0...v0.20.0\n",
-  "pub_date": "2026-11-03T23:01:28.821Z",
+  "version": "0.20.2",
+  "notes": "## [0.20.2](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.1...v0.20.2) (2026-11-29)\r\n\r\n\r\n### Bug Fixes\r\n\r\n* **deps:** bump cookie to 0.18.3 (RUSTSEC-2026-0594) ([0822182](https://github.com/juantoledo/shortwave-atlas/commit/082218249bd75536854b336ac17d42ae2fec3511))\r\n* **deps:** bump url to 2.5.9 (RUSTSEC-2026-0592) ([8893f21](https://github.com/juantoledo/shortwave-atlas/commit/8893f21c2565686aa13186891305cc714b7991ea))\r\n* **deps:** bump url to 2.5.9 (RUSTSEC-2026-0592) ([b65f481](https://github.com/juantoledo/shortwave-atlas/commit/b65f4818da71edd23ed713080025e68925154550))\r\n\r\n## What's Changed\r\n* fix(deps): bump url to 2.5.9 (RUSTSEC-2026-0592) by @juantoledo in https://github.com/juantoledo/shortwave-atlas/pull/79\r\n* chore(main): release 0.20.2 by @github-actions[bot] in https://github.com/juantoledo/shortwave-atlas/pull/80\r\n\r\n\r\n**Full Changelog**: https://github.com/juantoledo/shortwave-atlas/compare/v0.20.1...v0.20.2\n",
+  "pub_date": "2026-11-29T23:51:05.225Z",
   "platforms": {
-    "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1lMcnJ5ck53a3EwN0p2SWFZQm9sZHM5STZnSWpZTGt5NlFoQlRBOFlEdVhpR0dsdFY1TTNBVUJVWENmYmhvMlI4cW1FRGt6aFdmbDgvZHRoeG5PTWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2Njk2CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjAuMAp0V1NFRkl6RVcvRjlxam9pU1FKMHhQM2xJV3R6L1Rja3pJM0xaUU1ldXkxK21pa1Izb0tabHQyMnNHQ0d2Zmh3eGVBdi9oeXRkSWdDczBUM3JCQnFEUT09Cg==",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707400266"
-    },
-    "linux-x86_64-appimage": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1lMcnJ5ck53a3EwN0p2SWFZQm9sZHM5STZnSWpZTGt5NlFoQlRBOFlEdVhpR0dsdFY1TTNBVUJVWENmYmhvMlI4cW1FRGt6aFdmbDgvZHRoeG5PTWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2Njk2CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjAuMAp0V1NFRkl6RVcvRjlxam9pU1FKMHhQM2xJV3R6L1Rja3pJM0xaUU1ldXkxK21pa1Izb0tabHQyMnNHQ0d2Zmh3eGVBdi9oeXRkSWdDczBUM3JCQnFEUT09Cg==",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707400266"
-    },
-    "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a2ZJcHZkQ3RVMlFCR1p1UUE1dzUzNTkwMk9wVXVTK3kzckkyMkUzSlFYSksrRy9Bd2w3eXRCMGlvTGN5L3l4bzNUajhiVmljR1V5RW5TakZZcDlxQXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2Njk1CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMF9hbWQ2NC5kZWIJdmVyc2lvbjowLjIwLjAKRTBZL01LMDZTQ1h0K2g0SDJnNVFvSXhKbyt6aU1ZZEZrQ05oSzlucDZ1SEZMeFhiR3dZZ25KcTZUS1Y4MGRwTWE5cm5nSWJidERWYjFOd2Vta2xOREE9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707400199"
-    },
-    "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1dIbWUveWNVNDZpd2YyWTRZRjh1TG1CUWZ3YTdjdXgxS05WZmxLaUd1cXhpeDRRbi94TmV3L0F2NG1UaTZCdUJuNXYyb3h4eHV0UWZENXpLZWRDK0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODQ4CWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjAKTlJVNCt0RHdhc2tTaTJmWlBNRkdqN3BFWmpYc0pkN0VNZy9zRDdjREMxcE5HQmoyTldRTVN1TVNQbm9WUEtYYjl4K3ZUdXhDbFhrRXovSkN2dTRIQ0E9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707408611"
-    },
-    "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1dIbWUveWNVNDZpd2YyWTRZRjh1TG1CUWZ3YTdjdXgxS05WZmxLaUd1cXhpeDRRbi94TmV3L0F2NG1UaTZCdUJuNXYyb3h4eHV0UWZENXpLZWRDK0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODQ4CWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjAKTlJVNCt0RHdhc2tTaTJmWlBNRkdqN3BFWmpYc0pkN0VNZy9zRDdjREMxcE5HQmoyTldRTVN1TVNQbm9WUEtYYjl4K3ZUdXhDbFhrRXovSkN2dTRIQ0E9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707408611"
-    },
-    "darwin-universal": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1dIbWUveWNVNDZpd2YyWTRZRjh1TG1CUWZ3YTdjdXgxS05WZmxLaUd1cXhpeDRRbi94TmV3L0F2NG1UaTZCdUJuNXYyb3h4eHV0UWZENXpLZWRDK0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODQ4CWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjAKTlJVNCt0RHdhc2tTaTJmWlBNRkdqN3BFWmpYc0pkN0VNZy9zRDdjREMxcE5HQmoyTldRTVN1TVNQbm9WUEtYYjl4K3ZUdXhDbFhrRXovSkN2dTRIQ0E9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707408611"
-    },
-    "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1dIbWUveWNVNDZpd2YyWTRZRjh1TG1CUWZ3YTdjdXgxS05WZmxLaUd1cXhpeDRRbi94TmV3L0F2NG1UaTZCdUJuNXYyb3h4eHV0UWZENXpLZWRDK0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODQ4CWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjAKTlJVNCt0RHdhc2tTaTJmWlBNRkdqN3BFWmpYc0pkN0VNZy9zRDdjREMxcE5HQmoyTldRTVN1TVNQbm9WUEtYYjl4K3ZUdXhDbFhrRXovSkN2dTRIQ0E9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707408611"
-    },
-    "darwin-x86_64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1dIbWUveWNVNDZpd2YyWTRZRjh1TG1CUWZ3YTdjdXgxS05WZmxLaUd1cXhpeDRRbi94TmV3L0F2NG1UaTZCdUJuNXYyb3h4eHV0UWZENXpLZWRDK0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODQ4CWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjAKTlJVNCt0RHdhc2tTaTJmWlBNRkdqN3BFWmpYc0pkN0VNZy9zRDdjREMxcE5HQmoyTldRTVN1TVNQbm9WUEtYYjl4K3ZUdXhDbFhrRXovSkN2dTRIQ0E9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707408611"
-    },
-    "darwin-universal-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1dIbWUveWNVNDZpd2YyWTRZRjh1TG1CUWZ3YTdjdXgxS05WZmxLaUd1cXhpeDRRbi94TmV3L0F2NG1UaTZCdUJuNXYyb3h4eHV0UWZENXpLZWRDK0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODQ4CWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjAKTlJVNCt0RHdhc2tTaTJmWlBNRkdqN3BFWmpYc0pkN0VNZy9zRDdjREMxcE5HQmoyTldRTVN1TVNQbm9WUEtYYjl4K3ZUdXhDbFhrRXovSkN2dTRIQ0E9PQo=",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707408611"
-    },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a2JRaHYvbU44Ujlucm9kTGwzYlVHQ2oybFdGa1Iya3dZcjNIRnQ0T2Z1Vm1FNXN3NHF0RVFMQ3RhL2dTZ1ExeGs3dFZWbXBydVFJT3ZkZmV3QXJia0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODg1CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yMC4wCitBYjkvamZLczRNdEZGMVB6M1BZUEtIRzdMK2xOY0Z1MWFrU2RpMlhOM3dHSXBDV0FWSDc0TXRKNGFralN5TVFrdkRCTkpWZExESzAzajFiMnJqdEFBPT0K",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707410322"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a2NRK25INkQrNEk3WXRKSFh6eFNCOEdaTEhOYm1nTFRlcDBIOHlJRUlOM3R4YzJKRmZFS0lkT0NnczFBNTd6SFpMMWhnTzY2ZFJqaEtrNzVpNERmNXdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MDEyCWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yMC4yClF3Sy9mU2ZSZjlyMk1SRDhwMEl3NGIxT1hCYkVuZ1p1T01uOFlra0s2b1dlN2xqYmFMQlkzdFE0YU1OOVFzQ1MxSWhrTUtJbEUvbWY0TFdmdUxmb0R3PT0K",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810338684"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a2JRaHYvbU44Ujlucm9kTGwzYlVHQ2oybFdGa1Iya3dZcjNIRnQ0T2Z1Vm1FNXN3NHF0RVFMQ3RhL2dTZ1ExeGs3dFZWbXBydVFJT3ZkZmV3QXJia0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQ2ODg1CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yMC4wCitBYjkvamZLczRNdEZGMVB6M1BZUEtIRzdMK2xOY0Z1MWFrU2RpMlhOM3dHSXBDV0FWSDc0TXRKNGFralN5TVFrdkRCTkpWZExESzAzajFiMnJqdEFBPT0K",
-      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/707410322"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a2NRK25INkQrNEk3WXRKSFh6eFNCOEdaTEhOYm1nTFRlcDBIOHlJRUlOM3R4YzJKRmZFS0lkT0NnczFBNTd6SFpMMWhnTzY2ZFJqaEtrNzVpNERmNXdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MDEyCWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yMC4yClF3Sy9mU2ZSZjlyMk1SRDhwMEl3NGIxT1hCYkVuZ1p1T01uOFlra0s2b1dlN2xqYmFMQlkzdFE0YU1OOVFzQ1MxSWhrTUtJbEUvbWY0TFdmdUxmb0R3PT0K",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810338684"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1VUUEROaTE4R2tQRi9JTW95dUN2OFVBRWRYdmE2ckxISjZ2TGMrdjlCVUNEOHVLMmRwWWZGUU11RmdxMGtsVStLVmtHenJ5ZWEwYmUrT05pSDZ2Q1FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MDU1CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMl9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjAuMgpFWEFzcWtGT0tmdjJYcEo0ZnhsUEtlWVBEWWRjUUNvcFlBNUhyUWt4aUVBbGJGNVErSHVaZ0pycWtybEtvaFIvOHdtWTNEb3FPL2VZaWZOb3RZL2RCUT09Cg==",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810340764"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1VUUEROaTE4R2tQRi9JTW95dUN2OFVBRWRYdmE2ckxISjZ2TGMrdjlCVUNEOHVLMmRwWWZGUU11RmdxMGtsVStLVmtHenJ5ZWEwYmUrT05pSDZ2Q1FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MDU1CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMl9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjAuMgpFWEFzcWtGT0tmdjJYcEo0ZnhsUEtlWVBEWWRjUUNvcFlBNUhyUWt4aUVBbGJGNVErSHVaZ0pycWtybEtvaFIvOHdtWTNEb3FPL2VZaWZOb3RZL2RCUT09Cg==",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810340764"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a2RwQTN0b0RncENHVXFlRjVoTGxtK2Z3RE5iWE9nTDNXelZuckNKeCtxTG1vbkgzYzZ5NWkvaVQvSi9lbEtyN2FMZVh3RVF3ZlBBMnZWT2VrZ2xmZHdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MDU1CWZpbGU6U2hvcnR3YXZlIEF0bGFzXzAuMjAuMl9hbWQ2NC5kZWIJdmVyc2lvbjowLjIwLjIKUmYrQWEzZzVpTmhnRVNTSGo5TTJJN1VHQm16eDNhY3N4TkxzRUQzc1pKWERCNmt4b1h2N1VUMk03cGpYYVJBbWZHUEhHZlA1QlNNR3E0bXBwNEU1RHc9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810340676"
+    },
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1EwNyt6WkgvOFhSMWZSVDlMWkprM0V0c3Y2M0FiTkdxVDgzb1FoTFg0QWluYnBVMlorL0cvdGFwZk1zem9kME1zazl5UXlINUJ1SHNMTC9aOFJrZWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MjYwCWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjIKS0ZqaTBSaTROOUJGTEgwbzNlQTkzNm9UaG1QZ1B6c2hxWUlmV1p6MlJUN3Vkb3llSW1kSGVQeEpyYzFnOXFBbXAwYXFVMjZrbWt0aXVtOHlpakhhQlE9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810349612"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1EwNyt6WkgvOFhSMWZSVDlMWkprM0V0c3Y2M0FiTkdxVDgzb1FoTFg0QWluYnBVMlorL0cvdGFwZk1zem9kME1zazl5UXlINUJ1SHNMTC9aOFJrZWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MjYwCWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjIKS0ZqaTBSaTROOUJGTEgwbzNlQTkzNm9UaG1QZ1B6c2hxWUlmV1p6MlJUN3Vkb3llSW1kSGVQeEpyYzFnOXFBbXAwYXFVMjZrbWt0aXVtOHlpakhhQlE9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810349612"
+    },
+    "darwin-universal": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1EwNyt6WkgvOFhSMWZSVDlMWkprM0V0c3Y2M0FiTkdxVDgzb1FoTFg0QWluYnBVMlorL0cvdGFwZk1zem9kME1zazl5UXlINUJ1SHNMTC9aOFJrZWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MjYwCWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjIKS0ZqaTBSaTROOUJGTEgwbzNlQTkzNm9UaG1QZ1B6c2hxWUlmV1p6MlJUN3Vkb3llSW1kSGVQeEpyYzFnOXFBbXAwYXFVMjZrbWt0aXVtOHlpakhhQlE9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810349612"
+    },
+    "darwin-aarch64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1EwNyt6WkgvOFhSMWZSVDlMWkprM0V0c3Y2M0FiTkdxVDgzb1FoTFg0QWluYnBVMlorL0cvdGFwZk1zem9kME1zazl5UXlINUJ1SHNMTC9aOFJrZWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MjYwCWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjIKS0ZqaTBSaTROOUJGTEgwbzNlQTkzNm9UaG1QZ1B6c2hxWUlmV1p6MlJUN3Vkb3llSW1kSGVQeEpyYzFnOXFBbXAwYXFVMjZrbWt0aXVtOHlpakhhQlE9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810349612"
+    },
+    "darwin-x86_64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1EwNyt6WkgvOFhSMWZSVDlMWkprM0V0c3Y2M0FiTkdxVDgzb1FoTFg0QWluYnBVMlorL0cvdGFwZk1zem9kME1zazl5UXlINUJ1SHNMTC9aOFJrZWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MjYwCWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjIKS0ZqaTBSaTROOUJGTEgwbzNlQTkzNm9UaG1QZ1B6c2hxWUlmV1p6MlJUN3Vkb3llSW1kSGVQeEpyYzFnOXFBbXAwYXFVMjZrbWt0aXVtOHlpakhhQlE9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810349612"
+    },
+    "darwin-universal-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbEQ1NkFxdmh0a1EwNyt6WkgvOFhSMWZSVDlMWkprM0V0c3Y2M0FiTkdxVDgzb1FoTFg0QWluYnBVMlorL0cvdGFwZk1zem9kME1zazl5UXlINUJ1SHNMTC9aOFJrZWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTk2MjYwCWZpbGU6U2hvcnR3YXZlIEF0bGFzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIwLjIKS0ZqaTBSaTROOUJGTEgwbzNlQTkzNm9UaG1QZ1B6c2hxWUlmV1p6MlJUN3Vkb3llSW1kSGVQeEpyYzFnOXFBbXAwYXFVMjZrbWt0aXVtOHlpakhhQlE9PQo=",
+      "url": "https://api.github.com/repos/juantoledo/shortwave-atlas/releases/assets/810349612"
     }
   }
 }
