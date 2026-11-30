@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.21.0](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.2...v0.21.0) (2026-11-30)
+
+
+### Features
+
+* **qth:** set the QTH deliberately, with grid, callsign and privacy ([42de510](https://github.com/juantoledo/shortwave-atlas/commit/42de51076d51e470212fce5ad8cb3a1e1419fc11))
+* **qth:** set the QTH deliberately, with grid, callsign and privacy ([b2bf7dd](https://github.com/juantoledo/shortwave-atlas/commit/b2bf7ddb0dae3663519481b14b5c43643cbd6da0))
+
+
+### Bug Fixes
+
+* **qth:** rustfmt, and a module name that collides on macOS/Windows ([cda1493](https://github.com/juantoledo/shortwave-atlas/commit/cda14934bbb292af68e1f1bd4d8b62c3f63e134c))
+* **qth:** rustfmt, and a module name that collides on macOS/Windows ([b05dda7](https://github.com/juantoledo/shortwave-atlas/commit/b05dda72b494b4cf07a0333d611b017053f358a9))
+
 ## [0.20.2](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.1...v0.20.2) (2026-11-29)
 
 
