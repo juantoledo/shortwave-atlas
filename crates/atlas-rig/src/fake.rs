@@ -23,6 +23,14 @@ struct Rig {
     log: Vec<String>,
     /// Every command, reads included.
     all: Vec<String>,
+    /// Answer like SDR++'s rigctl server instead of Hamlib's rigctld.
+    sdrpp: bool,
+    /// While off, `\get_powerstat` fails instead of answering 0 (the FTDX-10).
+    off_fails: bool,
+    /// The next `\set_powerstat` takes effect but answers this (a rig slow to wake).
+    power_answer: Option<String>,
+    /// Close the connection on the next lines instead of answering them (a rigctld restart).
+    hang_ups: u32,
 }
 
 pub struct FakeRigctld {
@@ -44,6 +52,10 @@ impl FakeRigctld {
             cw_shift: 0,
             log: vec![],
             all: vec![],
+            sdrpp: false,
+            off_fails: false,
+            power_answer: None,
+            hang_ups: 0,
         }));
         let shared = rig.clone();
         tokio::spawn(async move {
@@ -53,7 +65,13 @@ impl FakeRigctld {
                     let (r, mut w) = sock.into_split();
                     let mut lines = BufReader::new(r).lines();
                     while let Ok(Some(line)) = lines.next_line().await {
-                        let reply = answer(&mut *rig.lock().await, &line);
+                        let mut r = rig.lock().await;
+                        if r.hang_ups > 0 {
+                            r.hang_ups -= 1;
+                            break;
+                        }
+                        let reply = answer(&mut r, &line);
+                        drop(r);
                         if w.write_all(reply.as_bytes()).await.is_err() {
                             break;
                         }
@@ -89,6 +107,27 @@ impl FakeRigctld {
         self.rig.lock().await.cw_shift = hz;
     }
 
+    /// Answer like SDR++'s rigctl server: a first token of several characters not starting with
+    /// `\` runs one character at a time, unknown commands (levels among them) answer `RPRT 1`.
+    pub async fn sdrpp(&self) {
+        self.rig.lock().await.sdrpp = true;
+    }
+
+    /// While off, `\get_powerstat` answers `RPRT -5` instead of 0, as the FTDX-10 does.
+    pub async fn off_fails(&self) {
+        self.rig.lock().await.off_fails = true;
+    }
+
+    /// The next `\set_powerstat` takes effect but answers `rprt`.
+    pub async fn power_answer(&self, rprt: &str) {
+        self.rig.lock().await.power_answer = Some(rprt.into());
+    }
+
+    /// Close the connection on the next `n` commands without answering, as a restarting rigctld.
+    pub async fn hang_up(&self, n: u32) {
+        self.rig.lock().await.hang_ups = n;
+    }
+
     /// The S-meter reads `db` (relative to S9) while tuned to `hz`.
     pub async fn signal(&self, hz: u32, db: i32) {
         self.rig.lock().await.strength.insert(hz, db);
@@ -97,6 +136,9 @@ impl FakeRigctld {
 
 fn answer(rig: &mut Rig, line: &str) -> String {
     rig.all.push(line.into());
+    if rig.sdrpp {
+        return sdrpp_answer(rig, line);
+    }
     if let Some(e) = rig.fail_next.take() {
         return format!("{e}\n");
     }
@@ -110,11 +152,12 @@ fn answer(rig: &mut Rig, line: &str) -> String {
             "RPRT 0\n"
         )
         .into(),
+        (Some("\\get_powerstat"), _) if rig.off_fails && !rig.power => "RPRT -5\n".into(),
         (Some("\\get_powerstat"), _) => format!("{}\n", u8::from(rig.power)),
         (Some("\\set_powerstat"), Some(v)) => {
             rig.log.push(line.into());
             rig.power = v == "1";
-            ok
+            rig.power_answer.take().map_or(ok, |a| format!("{a}\n"))
         }
         (_, _) if !rig.power => "RPRT -5\n".into(),
         (Some("f"), _) => format!("{}\n", rig.freq),
@@ -147,5 +190,35 @@ fn answer(rig: &mut Rig, line: &str) -> String {
         (Some("l"), Some("STRENGTH")) => format!("{}\n", rig.strength.get(&rig.freq).copied().unwrap_or(-54)),
         (Some("l"), Some("CWPITCH")) => "600\n".into(),
         _ => "RPRT -1\n".into(),
+    }
+}
+
+/// SDR++'s `commandHandler` (misc_modules/rigctl_server), for the commands we send.
+fn sdrpp_answer(rig: &mut Rig, line: &str) -> String {
+    if let Some(e) = rig.fail_next.take() {
+        return format!("{e}\n");
+    }
+    let mut parts = line.split_whitespace();
+    let Some(first) = parts.next() else { return String::new() };
+    if first.len() > 1 && !first.starts_with('\\') {
+        let args = &line[first.len()..];
+        return first.chars().map(|c| sdrpp_answer(rig, &format!("{c}{args}"))).collect();
+    }
+    match (first, parts.next()) {
+        ("\\get_powerstat", _) => "1\n".into(),
+        ("f", _) => format!("{}\n", rig.freq),
+        ("F", Some(v)) => {
+            rig.log.push(line.into());
+            rig.freq = v.parse().unwrap();
+            "RPRT 0\n".into()
+        }
+        ("m", _) => format!("{}\n3000\n", rig.mode),
+        ("M", Some(v)) => {
+            rig.log.push(line.into());
+            rig.mode = v.into();
+            "RPRT 0\n".into()
+        }
+        ("s", _) => "0\nVFOA\n".into(),
+        _ => "RPRT 1\n".into(),
     }
 }

@@ -28,6 +28,14 @@ pub fn default_coverage() -> Vec<RxRange> {
     vec![RxRange { lo_khz: FREQ_MIN_HZ / 1000, hi_khz: FREQ_MAX_HZ / 1000 }]
 }
 
+/// Whether a rigctld error answer means the rig (or the rigctl-compatible server) does not do
+/// that command at all, rather than failing it this time: `RPRT -4` (not implemented),
+/// `RPRT -11` (not available), or `RPRT 1`, which SDR++ sends for a command it does not know
+/// (Hamlib's own codes are never positive). Busy or timed-out answers (`RPRT -5`...) are not.
+pub fn rprt_unsupported(line: &str) -> bool {
+    matches!(line.trim(), "RPRT -4" | "RPRT -11" | "RPRT 1")
+}
+
 /// The receive ranges in rigctld's `+\dump_state` answer: after the header lines (protocol,
 /// model, ITU region) come `start end modes low_power high_power vfo ant` lines in Hz, ended
 /// by an all-zero line (then the transmit ranges, which we ignore). Sorted and merged.
@@ -287,6 +295,16 @@ mod tests {
             [RxRange { lo_khz: 30, hi_khz: 470_000 }, RxRange { lo_khz: 800_000, hi_khz: 999_991 }]
         );
         assert!(parse_dump_state(&lines(&["RPRT -11"])).is_empty());
+    }
+
+    #[test]
+    fn unsupported_answers() {
+        for l in ["RPRT 1", "RPRT -4", "RPRT -11", "RPRT -11\n"] {
+            assert!(rprt_unsupported(l), "{l}");
+        }
+        for l in ["RPRT 0", "RPRT -5", "RPRT -9", "RPRT -1", "14074000", ""] {
+            assert!(!rprt_unsupported(l), "{l}");
+        }
     }
 
     #[test]

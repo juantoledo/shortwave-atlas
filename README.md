@@ -153,7 +153,7 @@ it on their own). It is saved in `~/.config/swatlas/qth.json`; the callsign, rec
 privacy for remote browsers in `profile.json` beside it. `[qth]` in the TOML is only the starting
 point, and `lang` (en, es) can also be set in **Settings → Display**.
 
-Rig-specific notes live in `docs/rigs/` (start with `ftdx10.md`).
+Rig-specific notes live in `docs/rigs/` (start with `ftdx10.md`; SDR++ as the radio: `sdrpp.md`).
 
 ## Updates
 When a new version is out, a lamp on the globe says **Update x.y.z available**. Open it for the

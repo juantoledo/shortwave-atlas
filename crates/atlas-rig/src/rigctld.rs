@@ -2,15 +2,22 @@
 //!
 //! It always listens on 127.0.0.1 only, so nobody on the network can talk to the rig.
 //! The supervisor keeps rigctld's last log lines and process state for the settings page.
+//!
+//! Power on: Hamlib 4.5 does not open a radio that is off (rigctld then answers nothing, not even
+//! `\set_powerstat 1`) unless rigctld runs with `--set-conf=auto_power_on=1`, which powers the
+//! radio on as it opens it. So that flag follows what the user asked for (`PowerControl`): set
+//! when they turn the radio on, dropped when they turn it off, never there at start, so starting
+//! the app or connecting never switches the radio on.
 
 use std::collections::VecDeque;
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use atlas_core::setup::{DeviceProblem, RigConfig, RigctldStatus};
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Notify};
 use tokio::task::JoinHandle;
 
 const BACKOFF_MIN: Duration = Duration::from_secs(1);
@@ -20,6 +27,8 @@ const HEALTHY_RUN: Duration = Duration::from_secs(60);
 const LOG_LINES: usize = 50;
 /// How often to look again for a missing or inaccessible serial device (hot-plug).
 const DEVICE_RECHECK: Duration = Duration::from_secs(2);
+/// A restart with `auto_power_on` opens the radio and wakes it first (FTDX-10: ~5 s).
+const POWER_RESTART: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spec {
@@ -48,6 +57,13 @@ impl Spec {
         a.extend(["-T".into(), "127.0.0.1".into(), "-t".into(), self.port.to_string()]);
         a
     }
+
+    /// `args()` for a rigctld that powers the radio on as it opens it.
+    pub fn args_auto_power_on(&self) -> Vec<String> {
+        let mut a = self.args();
+        a.push("--set-conf=auto_power_on=1".into());
+        a
+    }
 }
 
 #[derive(Default)]
@@ -55,6 +71,8 @@ struct Shared {
     status: RigctldStatus,
     started: Option<Instant>,
     log: VecDeque<String>,
+    /// rigctld processes started so far.
+    spawns: u64,
 }
 
 impl Shared {
@@ -71,9 +89,51 @@ pub struct Supervisor {
     shared: Arc<Mutex<Shared>>,
     stop: Option<oneshot::Sender<()>>,
     task: Option<JoinHandle<()>>,
+    power: PowerControl,
+}
+
+/// Whether the supervised rigctld runs with `auto_power_on` (see the module docs).
+#[derive(Clone)]
+pub struct PowerControl {
+    auto_power_on: Arc<AtomicBool>,
+    restart: Arc<Notify>,
+    shared: Arc<Mutex<Shared>>,
+    port: u16,
+}
+
+impl PowerControl {
+    /// Restart rigctld with `auto_power_on` set or dropped, unless it already runs that way.
+    /// Setting it waits until the new rigctld listens, which on Hamlib 4.5 means the radio is on.
+    pub async fn set_auto_power_on(&self, on: bool) -> Result<(), String> {
+        if self.auto_power_on.swap(on, Ordering::SeqCst) == on {
+            return Ok(());
+        }
+        let before = self.shared.lock().expect("rigctld status lock").spawns;
+        self.restart.notify_one();
+        if !on {
+            return Ok(());
+        }
+        let listening = async {
+            loop {
+                let spawned = self.shared.lock().expect("rigctld status lock").spawns > before;
+                if spawned && tokio::net::TcpStream::connect(("127.0.0.1", self.port)).await.is_ok() {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        };
+        tokio::time::timeout(POWER_RESTART, listening)
+            .await
+            .map_err(|_| "rigctld did not come back to power the radio on".to_string())
+    }
 }
 
 impl Supervisor {
+    /// The handle that switches `auto_power_on`.
+    pub fn power(&self) -> PowerControl {
+        self.power.clone()
+    }
+
     pub fn status(&self) -> RigctldStatus {
         let s = self.shared.lock().expect("rigctld status lock");
         RigctldStatus {
@@ -127,6 +187,13 @@ fn port_taken(port: u16) -> bool {
 pub fn supervise(spec: Spec) -> Supervisor {
     let shared = Arc::new(Mutex::new(Shared::default()));
     let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
+    let power = PowerControl {
+        auto_power_on: Arc::new(AtomicBool::new(false)),
+        restart: Arc::new(Notify::new()),
+        shared: shared.clone(),
+        port: spec.port,
+    };
+    let (auto_power_on, restart) = (power.auto_power_on.clone(), power.restart.clone());
     let st = shared.clone();
     let task = tokio::spawn(async move {
         let set = |f: &dyn Fn(&mut Shared)| f(&mut st.lock().expect("rigctld status lock"));
@@ -139,6 +206,7 @@ pub fn supervise(spec: Spec) -> Supervisor {
                 // not worth starting rigctld; look again soon so plugging the rig in just works
                 tokio::select! {
                     _ = tokio::time::sleep(DEVICE_RECHECK) => continue,
+                    _ = restart.notified() => continue,
                     _ = &mut stop_rx => return,
                 }
             }
@@ -147,8 +215,9 @@ pub fn supervise(spec: Spec) -> Supervisor {
                 set(&|s| s.status.port_in_use = true);
             } else {
                 set(&|s| s.status.port_in_use = false);
+                let args = if auto_power_on.load(Ordering::SeqCst) { spec.args_auto_power_on() } else { spec.args() };
                 let child = crate::process::command(&spec.program)
-                    .args(spec.args())
+                    .args(&args)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
                     .stderr(Stdio::piped())
@@ -162,12 +231,13 @@ pub fn supervise(spec: Spec) -> Supervisor {
                     }
                     Ok(mut child) => {
                         crate::process::tie_to_app(&child);
-                        tracing::info!("rigctld started: {} {}", spec.program, spec.args().join(" "));
+                        tracing::info!("rigctld started: {} {}", spec.program, args.join(" "));
                         set(&|s| {
                             s.status.spawn_error = None;
                             s.status.running = true;
                             s.started = Some(Instant::now());
-                            s.push_log(format!("--- {} {}", spec.program, spec.args().join(" ")));
+                            s.spawns += 1;
+                            s.push_log(format!("--- {} {}", spec.program, args.join(" ")));
                         });
                         let err = child.stderr.take().expect("piped stderr");
                         let log_to = st.clone();
@@ -178,14 +248,25 @@ pub fn supervise(spec: Spec) -> Supervisor {
                             }
                         });
                         let exited = tokio::select! {
-                            r = child.wait() => Some(r),
-                            _ = &mut stop_rx => None,
+                            r = child.wait() => Exit::Exited(r),
+                            _ = restart.notified() => Exit::Restart,
+                            _ = &mut stop_rx => Exit::Stop,
                         };
-                        let Some(r) = exited else {
-                            let _ = child.kill().await; // kill + wait
-                            reader.abort();
-                            set(&|s| s.status.running = false);
-                            return;
+                        let r = match exited {
+                            Exit::Exited(r) => r,
+                            Exit::Stop => {
+                                let _ = child.kill().await; // kill + wait
+                                reader.abort();
+                                set(&|s| s.status.running = false);
+                                return;
+                            }
+                            // asked for, so neither a failure nor a reason to back off
+                            Exit::Restart => {
+                                let _ = child.kill().await;
+                                let _ = reader.await;
+                                set(&|s| s.status.running = false);
+                                continue;
+                            }
                         };
                         let _ = reader.await; // the last lines often explain the exit
                         let why = match r {
@@ -206,12 +287,21 @@ pub fn supervise(spec: Spec) -> Supervisor {
             }
             tokio::select! {
                 _ = tokio::time::sleep(backoff) => {}
+                _ = restart.notified() => {}
                 _ = &mut stop_rx => return,
             }
             backoff = (backoff * 2).min(BACKOFF_MAX);
         }
     });
-    Supervisor { shared, stop: Some(stop_tx), task: Some(task) }
+    Supervisor { shared, stop: Some(stop_tx), task: Some(task), power }
+}
+
+/// Why the wait on a running rigctld ended.
+enum Exit {
+    Exited(std::io::Result<std::process::ExitStatus>),
+    /// `PowerControl` switched `auto_power_on`.
+    Restart,
+    Stop,
 }
 
 #[cfg(test)]
@@ -222,6 +312,15 @@ mod tests {
     fn ftdx10_args() {
         let s = Spec { program: "rigctld".into(), model: 1042, device: "/dev/ttyUSB0".into(), baud: 9600, port: 4532 };
         assert_eq!(s.args().join(" "), "-m 1042 -r /dev/ttyUSB0 -s 9600 -T 127.0.0.1 -t 4532");
+    }
+
+    #[test]
+    fn auto_power_on_args() {
+        let s = Spec { program: "rigctld".into(), model: 1042, device: "/dev/ttyUSB0".into(), baud: 9600, port: 4532 };
+        assert_eq!(
+            s.args_auto_power_on().join(" "),
+            "-m 1042 -r /dev/ttyUSB0 -s 9600 -T 127.0.0.1 -t 4532 --set-conf=auto_power_on=1"
+        );
     }
 
     #[test]
@@ -298,5 +397,33 @@ mod tests {
         assert!(port_taken(port), "rigctld should be listening");
         sup.stop().await;
         assert!(!port_taken(port), "port still taken after stop()");
+    }
+
+    /// Needs Hamlib: switching `auto_power_on` restarts the dummy rig's rigctld with or without
+    /// the flag, and turning it on waits until rigctld listens again.
+    #[tokio::test]
+    async fn auto_power_on_restarts_rigctld() {
+        if std::process::Command::new("rigctld").arg("--version").output().is_err() {
+            eprintln!("rigctld not installed: skipping");
+            return;
+        }
+        let port = 45_405;
+        let sup = supervise(Spec { program: "rigctld".into(), model: 1, device: String::new(), baud: 0, port });
+        until(&sup, |s| s.running).await;
+        let last = |sup: &Supervisor| sup.status().log.iter().rfind(|l| l.starts_with("---")).cloned().unwrap();
+        assert!(!last(&sup).contains("auto_power_on"));
+
+        sup.power().set_auto_power_on(true).await.unwrap();
+        assert!(last(&sup).ends_with("--set-conf=auto_power_on=1"), "{}", last(&sup));
+        assert!(tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok());
+        // already so: no restart
+        sup.power().set_auto_power_on(true).await.unwrap();
+        assert_eq!(sup.status().log.iter().filter(|l| l.starts_with("---")).count(), 2);
+
+        sup.power().set_auto_power_on(false).await.unwrap();
+        let s = until(&sup, |s| s.log.iter().filter(|l| l.starts_with("---")).count() == 3).await;
+        assert!(!last(&sup).contains("auto_power_on"));
+        assert_eq!(s.restarts, 0, "asked-for restarts are not failures");
+        sup.stop().await;
     }
 }
