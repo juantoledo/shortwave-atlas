@@ -9,6 +9,7 @@ use crate::favorites::FavoriteRequest;
 use crate::geo::LatLon;
 use crate::net::NetQuery;
 use crate::platform::Os;
+use crate::profile::Profile;
 use crate::remote::{RemoteChoice, RemoteFailure, RemoteUrl, Scope};
 use crate::rig::{CommandError, RigCommand, RigState};
 use crate::scan::ScanRequest;
@@ -63,7 +64,22 @@ pub enum Call {
     Overview,
     /// Code tables and facts about the station data (result: `CatalogMeta`).
     StationsMeta,
+    /// The only write of the QTH (the settings form, or a pick on the map); saved in `qth.json`.
     SetQth(Qth),
+    /// Callsign, receiver and privacy (result: `Profile`).
+    Profile,
+    /// Validate and save the profile (`profile.json`).
+    SetProfile(Profile),
+    /// A grid locator or decimal degrees, understood (result: `Location`).
+    ParseLocation {
+        text: String,
+    },
+    /// Countries with a rough spot to start the QTH from (result: `QthCountry[]`).
+    QthCountries,
+    /// The UI language (`en`, `es`; `None` follows the browser/OS), saved in the config.
+    SetLang {
+        lang: Option<String>,
+    },
     /// The rig's coverage and the bands and spans on its dial, for the QTH's ITU region
     /// (result: `Dial`).
     Dial,
@@ -313,8 +329,19 @@ pub struct Info {
     /// `host:port` of the external backend's `rigctld`; `None` for the others.
     pub rig_host: Option<String>,
     pub qth: Qth,
+    /// The QTH was chosen (saved from the UI, or `[qth]` in the config); false until then, and
+    /// the UI asks for it on start.
+    pub qth_set: bool,
+    /// The QTH's 6-character grid locator.
+    pub qth_grid: String,
+    /// This browser sees only the QTH's grid square (`Profile::private`, remote access): `qth`
+    /// is that square's centre, `qth_grid` the square, and the QTH can't be changed from here.
+    pub qth_hidden: bool,
+    pub profile: Profile,
     /// UI language override (`en`, `es`); `None` = follow the browser/OS.
     pub lang: Option<String>,
+    /// `SWATLAS_LANG` forces the language: `Call::SetLang` is refused.
+    pub lang_locked: bool,
     /// Rig audio is enabled: `GET /api/audio` (browser) or `audio_open` (desktop).
     pub audio: bool,
     pub audio_rate: u32,
@@ -467,6 +494,16 @@ mod tests {
             (r#"{"cmd":"net_search","args":{}}"#, Call::NetSearch(NetQuery::default())),
             (r#"{"cmd":"set_net","args":{"enabled":true}}"#, Call::SetNet { enabled: true }),
             (r#"{"cmd":"net_countries"}"#, Call::NetCountries),
+            (r#"{"cmd":"profile"}"#, Call::Profile),
+            (
+                r#"{"cmd":"set_profile","args":{"callsign":"CA3ABC","receiver":null,"private":true}}"#,
+                Call::SetProfile(Profile { callsign: Some("CA3ABC".into()), receiver: None, private: true }),
+            ),
+            (r#"{"cmd":"set_profile","args":{}}"#, Call::SetProfile(Profile::default())),
+            (r#"{"cmd":"parse_location","args":{"text":"FF46pn"}}"#, Call::ParseLocation { text: "FF46pn".into() }),
+            (r#"{"cmd":"qth_countries"}"#, Call::QthCountries),
+            (r#"{"cmd":"set_lang","args":{"lang":"es"}}"#, Call::SetLang { lang: Some("es".into()) }),
+            (r#"{"cmd":"set_lang","args":{"lang":null}}"#, Call::SetLang { lang: None }),
             (r#"{"cmd":"net_tune","args":{"uuid":"u1"}}"#, Call::NetTune { uuid: "u1".into() }),
             (r#"{"cmd":"net_favorites"}"#, Call::NetFavorites),
             (

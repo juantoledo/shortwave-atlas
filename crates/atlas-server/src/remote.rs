@@ -93,7 +93,8 @@ impl RemoteServer {
         let ui = server::ui_source(self.ui_dir.as_deref(), embedded);
         let (tx, rx) = watch::channel(false);
         let live = Live { stop: rx, clients: self.clients.clone() };
-        let app = server::router(atlas.clone(), ui, live.clone());
+        let app = server::router(atlas.clone(), ui, live.clone())
+            .into_make_service_with_connect_info::<std::net::SocketAddr>();
         tracing::info!("Shortwave Atlas web at http://{}:{}", choice.bind, choice.port);
         if scope_of(&choice.bind) != Scope::Loopback {
             tracing::warn!("remote access has no password: anyone who reaches {} can use the app", choice.bind);

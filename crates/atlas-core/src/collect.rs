@@ -519,6 +519,7 @@ pub(crate) mod tests {
             avg_db: None,
             sky: None,
             rarity: Some(1),
+            receiver: None,
         }
     }
 

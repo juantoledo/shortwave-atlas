@@ -3,6 +3,7 @@
 
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -14,9 +15,11 @@ use atlas_core::bands::{Dial, ItuRegion};
 use atlas_core::hunt::{hunt, usual, ListeningNow};
 use atlas_core::lens::{self, Known};
 use atlas_core::listening::Ctx;
+use atlas_core::maidenhead::{grid_of, parse_location};
 use atlas_core::net::{net_buffer_ok, NET_BUFFER_STEPS_MS};
 use atlas_core::net_listening::net_stats;
 use atlas_core::platform::Os;
+use atlas_core::profile::{qth_countries, Profile};
 use atlas_core::remote::{validate_remote, RemoteChoice};
 use atlas_core::rig::RigCommand;
 use atlas_core::scan::{plan, ScanRequest, ScanStatus};
@@ -29,7 +32,9 @@ use serde_json::Value;
 use tokio::sync::OnceCell;
 
 use crate::audio::{backend, sound_cards, AudioHub};
-use crate::config::{save_audio, save_net, save_net_buffer, save_rig, save_server, save_update, AppConfig};
+use crate::config::{
+    save_audio, save_lang, save_net, save_net_buffer, save_rig, save_server, save_update, AppConfig,
+};
 use crate::favorites::FavoriteService;
 use crate::listening::ListeningService;
 use crate::net::NetService;
@@ -55,6 +60,13 @@ pub struct Atlas {
     qth: Arc<RwLock<Qth>>,
     /// Where a QTH picked in the UI is saved (kept apart from the hand-edited TOML).
     qth_file: Option<PathBuf>,
+    /// A QTH was chosen: saved from the UI, or `[qth]` in the config.
+    qth_set: AtomicBool,
+    /// Callsign, receiver and privacy (`profile.json`).
+    profile: RwLock<Profile>,
+    profile_file: Option<PathBuf>,
+    /// The UI language, as the config set it or `Call::SetLang` since.
+    lang: RwLock<Option<String>>,
     models: OnceCell<Vec<RigModel>>,
     /// "Update available": checks, and installs on the desktop.
     pub update: Arc<UpdateService>,
@@ -125,6 +137,7 @@ impl Atlas {
             None => None,
         };
         let qth_file = data_dir.as_ref().map(|d| d.join("qth.json"));
+        let profile_file = data_dir.as_ref().map(|d| d.join("profile.json"));
         if let Some(p) = &config.stations {
             tracing::warn!("`stations = {}` is no longer used; see `eibi_dir`", p.display());
         }
@@ -142,7 +155,14 @@ impl Atlas {
             .as_ref()
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|s| serde_json::from_str::<Qth>(&s).ok());
-        let qth = Arc::new(RwLock::new(saved.unwrap_or_else(|| config.qth.clone())));
+        let qth_set = AtomicBool::new(saved.is_some() || config.qth.is_some());
+        let qth = Arc::new(RwLock::new(saved.or_else(|| config.qth.clone()).unwrap_or_default()));
+        let profile = profile_file
+            .as_ref()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|s| serde_json::from_str::<Profile>(&s).ok())
+            .unwrap_or_default();
+        let lang = RwLock::new(config.lang.clone());
         let rig = Rig::from_config(&config.rig, stations.clone(), qth.clone());
         let rig_config = RwLock::new(config.rig.clone());
         let audio = AudioHub::new(config.audio.choice());
@@ -171,6 +191,10 @@ impl Atlas {
             stations,
             qth,
             qth_file,
+            qth_set,
+            profile: RwLock::new(profile),
+            profile_file,
+            lang,
             models: OnceCell::new(),
             update,
             scan,
@@ -209,7 +233,8 @@ impl Atlas {
     /// station plays instead of the rig, the rig is not being listened to (as during a scan).
     pub fn track(&self, now: i64) {
         let cat = self.stations.get();
-        let ctx = Ctx { cat: &cat, qth: self.qth().pos() };
+        let profile = self.profile();
+        let ctx = Ctx { cat: &cat, qth: self.qth().pos(), receiver: profile.receiver.as_deref() };
         let away = self.rig.scanning() || self.audio.net_selected();
         self.listening.observe(&self.rig.state(), away, now, &ctx);
         self.net_listening.observe(self.audio.net_playing().as_ref(), now);
@@ -425,6 +450,10 @@ impl Atlas {
         self.qth.read().expect("qth lock").clone()
     }
 
+    pub fn profile(&self) -> Profile {
+        self.profile.read().expect("profile lock").clone()
+    }
+
     async fn info(&self) -> Info {
         let audio = self.audio.choice();
         let cfg = self.rig_config();
@@ -438,8 +467,13 @@ impl Atlas {
             backend: cfg.backend.as_str().to_string(),
             rig_model,
             rig_host,
+            qth_grid: grid_of(self.qth().pos(), 3),
+            qth_hidden: false,
             qth: self.qth(),
-            lang: self.config.lang.clone(),
+            qth_set: self.qth_set.load(Ordering::Relaxed),
+            profile: self.profile(),
+            lang: self.lang.read().expect("lang lock").clone(),
+            lang_locked: self.config.lang_locked,
             audio: audio.enabled,
             audio_rate: audio.rate,
             audio_cushion_ms: audio.tuning.cushion_ms,
@@ -464,6 +498,35 @@ impl Atlas {
             }
         }
         *self.qth.write().expect("qth lock") = q;
+        self.qth_set.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn set_profile(&self, p: Profile) -> Result<(), ApiError> {
+        let p = p.normalized().map_err(invalid)?;
+        if let Some(path) = &self.profile_file {
+            if let Some(dir) = path.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let json = serde_json::to_string_pretty(&p).expect("Profile serialises");
+            std::fs::write(path, json).map_err(|e| ApiError::internal(format!("Could not save the profile: {e}")))?;
+        }
+        *self.profile.write().expect("profile lock") = p;
+        Ok(())
+    }
+
+    fn set_lang(&self, lang: Option<String>) -> Result<(), ApiError> {
+        if self.config.lang_locked {
+            return Err(invalid("SWATLAS_LANG sets the language until restart"));
+        }
+        if lang.as_deref().is_some_and(|l| !matches!(l, "en" | "es")) {
+            return Err(invalid("The language is en, es or automatic"));
+        }
+        if let Some(path) = &self.config_path {
+            save_lang(path, lang.as_deref())
+                .map_err(|e| ApiError::internal(format!("Could not save the language: {e}")))?;
+        }
+        *self.lang.write().expect("lang lock") = lang;
         Ok(())
     }
 
@@ -511,6 +574,19 @@ impl Atlas {
             Call::StationsMeta => json(serde_json::to_value(self.stations.get().meta(now))),
             Call::SetQth(q) => {
                 self.set_qth(q)?;
+                Ok(Value::Null)
+            }
+            Call::Profile => json(serde_json::to_value(self.profile())),
+            Call::SetProfile(p) => {
+                self.set_profile(p)?;
+                Ok(Value::Null)
+            }
+            Call::ParseLocation { text } => {
+                json(serde_json::to_value(parse_location(&text).map_err(|e| invalid(e.to_string()))?))
+            }
+            Call::QthCountries => json(serde_json::to_value(qth_countries(self.user_stations.gazetteer()))),
+            Call::SetLang { lang } => {
+                self.set_lang(lang)?;
                 Ok(Value::Null)
             }
             Call::Dial => {
@@ -635,7 +711,9 @@ impl Atlas {
             ),
             Call::HearingStation(key) => {
                 let cat = self.stations.get();
-                self.listening.hint(key, &Ctx { cat: &cat, qth: self.qth().pos() }, now);
+                let profile = self.profile();
+                let ctx = Ctx { cat: &cat, qth: self.qth().pos(), receiver: profile.receiver.as_deref() };
+                self.listening.hint(key, &ctx, now);
                 Ok(Value::Null)
             }
             Call::ClearListening { before } => {
@@ -784,10 +862,32 @@ pub(crate) mod tests {
         let c = atlas.call(Call::Lookup { freq_hz: first["freq_hz"].as_u64().unwrap() as u32 }).await.unwrap();
         assert!(c.as_array().unwrap().iter().any(|c| c["station"]["id"] == first["id"]), "{c}");
 
+        // no QTH chosen yet: the UI asks for one
+        let info = atlas.call(Call::Info).await.unwrap();
+        assert_eq!((info["qth_set"].as_bool(), info["qth_grid"].as_str()), (Some(false), Some("FF46pn")));
         let madrid = Qth { name: "Madrid".into(), lat: 40.4, lon: -3.7 };
         atlas.call(Call::SetQth(madrid.clone())).await.unwrap();
         assert_eq!(atlas.qth(), madrid);
         assert!(dir.join("qth.json").is_file());
+        let info = atlas.call(Call::Info).await.unwrap();
+        assert_eq!((info["qth_set"].as_bool(), info["qth_grid"].as_str()), (Some(true), Some("IN80dj")));
+
+        // the profile is checked, normalized and saved
+        let bad = Profile { callsign: Some("EA4 XYZ".into()), ..Profile::default() };
+        assert_eq!(atlas.call(Call::SetProfile(bad)).await.unwrap_err().kind, ErrorKind::Invalid);
+        let p = Profile { callsign: Some(" ea4xyz ".into()), receiver: Some("IC-7300, dipole".into()), private: true };
+        atlas.call(Call::SetProfile(p)).await.unwrap();
+        let want = Profile { callsign: Some("EA4XYZ".into()), receiver: Some("IC-7300, dipole".into()), private: true };
+        assert_eq!(atlas.profile(), want);
+        assert_eq!(atlas.call(Call::Info).await.unwrap()["profile"]["callsign"], "EA4XYZ");
+
+        let loc = atlas.call(Call::ParseLocation { text: "in80dj".into() }).await.unwrap();
+        assert_eq!(loc["grid"], "IN80dj");
+        let e = atlas.call(Call::ParseLocation { text: "Madrid".into() }).await.unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Invalid);
+        let countries = atlas.call(Call::QthCountries).await.unwrap();
+        let es = countries.as_array().unwrap().iter().find(|c| c["itu"] == "E").expect("Spain has a spot");
+        assert!(es["lat"].as_f64().unwrap() > 35.0, "{es}");
 
         // the dial follows the QTH's ITU region and the sim's coverage
         let dial = atlas.call(Call::Dial).await.unwrap();
@@ -806,7 +906,8 @@ pub(crate) mod tests {
         assert!(e.contains("already running"), "{e}");
         drop(atlas);
         let again = restart(&dir).await;
-        assert_eq!(again.qth(), madrid);
+        assert_eq!((again.qth(), again.profile()), (madrid, want));
+        assert_eq!(again.call(Call::Info).await.unwrap()["qth_set"], true);
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1161,6 +1262,29 @@ pub(crate) mod tests {
         let diag = atlas.call(Call::AudioDiagnostics).await.unwrap();
         assert_eq!(diag["status"]["listeners"], 0);
         assert!(atlas.call(Call::SoundCards).await.unwrap().is_array());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn language_is_saved_unless_locked() {
+        let dir = std::env::temp_dir().join(format!("swatlas-lang-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("swatlas.toml");
+        let atlas = Atlas::start(AppConfig::default(), Some(path.clone()), None, no_updates()).unwrap();
+        assert!(atlas.call(Call::SetLang { lang: Some("fr".into()) }).await.is_err());
+        atlas.call(Call::SetLang { lang: Some("es".into()) }).await.unwrap();
+        assert_eq!(atlas.call(Call::Info).await.unwrap()["lang"], "es");
+        let saved: AppConfig = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved.lang.as_deref(), Some("es"));
+        atlas.call(Call::SetLang { lang: None }).await.unwrap();
+        assert_eq!(atlas.call(Call::Info).await.unwrap()["lang"], Value::Null);
+        drop(atlas);
+
+        let mut config = AppConfig::default();
+        config.apply_env(|k| (k == "SWATLAS_LANG").then(|| "en".to_string())).unwrap();
+        let locked = Atlas::start(config, Some(path), None, no_updates()).unwrap();
+        assert_eq!(locked.call(Call::Info).await.unwrap()["lang_locked"], true);
+        assert!(locked.call(Call::SetLang { lang: Some("es".into()) }).await.is_err());
         let _ = std::fs::remove_dir_all(dir);
     }
 

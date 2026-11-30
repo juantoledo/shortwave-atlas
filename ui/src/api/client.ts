@@ -51,6 +51,9 @@ import type { UpdatePrefs } from '../types/generated/UpdatePrefs';
 import type { UpdateStatus } from '../types/generated/UpdateStatus';
 import type { UserStationDraft } from '../types/generated/UserStationDraft';
 import type { UserStationView } from '../types/generated/UserStationView';
+import type { Location } from '../types/generated/Location';
+import type { Profile } from '../types/generated/Profile';
+import type { QthCountry } from '../types/generated/QthCountry';
 import type { Transport } from './transport';
 
 export class Api {
@@ -65,6 +68,14 @@ export class Api {
   overview = () => this.transport.call({ cmd: 'overview' }) as Promise<Overview>;
   stationsMeta = () => this.transport.call({ cmd: 'stations_meta' }) as Promise<CatalogMeta>;
   setQth = (args: Qth) => this.transport.call({ cmd: 'set_qth', args }) as Promise<null>;
+  profile = () => this.transport.call({ cmd: 'profile' }) as Promise<Profile>;
+  /** Refused with a reason when a field is invalid; saved in `profile.json`. */
+  setProfile = (args: Profile) => this.transport.call({ cmd: 'set_profile', args }) as Promise<null>;
+  /** A grid locator or decimal degrees, understood; refused when it is neither. */
+  parseLocation = (text: string) => this.transport.call({ cmd: 'parse_location', args: { text } }) as Promise<Location>;
+  qthCountries = () => this.transport.call({ cmd: 'qth_countries' }) as Promise<QthCountry[]>;
+  /** `null` follows the browser/OS; saved in the config. */
+  setLang = (lang: string | null) => this.transport.call({ cmd: 'set_lang', args: { lang } }) as Promise<null>;
   dial = () => this.transport.call({ cmd: 'dial' }) as Promise<Dial>;
 
   rigSettings = () => this.transport.call({ cmd: 'rig_settings' }) as Promise<RigSettings>;

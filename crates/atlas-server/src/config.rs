@@ -20,10 +20,14 @@ pub struct AppConfig {
     pub audio: AudioConfig,
     pub update: UpdateConfig,
     pub net: NetConfig,
-    /// Starting QTH; a QTH picked in the UI is saved separately (see `Atlas`).
-    pub qth: Qth,
+    /// Starting QTH (`None`: no `[qth]` table, the UI asks for one); a QTH chosen in the UI is
+    /// saved separately (see `Atlas`) and wins.
+    pub qth: Option<Qth>,
     /// UI language (`en`, `es`); unset = follow the browser/OS.
     pub lang: Option<String>,
+    /// `SWATLAS_LANG` forces `lang` (not part of the file).
+    #[serde(skip)]
+    pub lang_locked: bool,
     /// EiBi files laid out like `data/eibi` (`source/sked-*.csv`, `source/README.TXT`);
     /// unset = the schedule bundled with this build.
     pub eibi_dir: Option<PathBuf>,
@@ -248,6 +252,7 @@ impl AppConfig {
         }
         if let Some(v) = get("SWATLAS_LANG") {
             self.lang = Some(v);
+            self.lang_locked = true;
         }
         if let Some(v) = get("SWATLAS_EIBI_DIR") {
             self.eibi_dir = Some(v.into()).filter(|p: &PathBuf| !p.as_os_str().is_empty());
@@ -367,12 +372,7 @@ fn save_table<const N: usize>(
     keys: [(&str, Value); N],
     obsolete: &[&str],
 ) -> Result<(), String> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(format!("{}: {e}", path.display())),
-    };
-    let mut doc: DocumentMut = text.parse().map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut doc = read_doc(path)?;
     let table = doc.entry(name).or_insert(Item::Table(Table::new()));
     let Some(table) = table.as_table_mut() else {
         return Err(format!("{}: `{name}` is not a table", path.display()));
@@ -393,7 +393,42 @@ fn save_table<const N: usize>(
     for key in obsolete {
         table.remove(key);
     }
+    write_doc(path, &doc)
+}
 
+/// Write the UI language as the top-level `lang` key, the same way as `save_rig` (`None`
+/// removes it: follow the browser/OS).
+pub fn save_lang(path: &Path, lang: Option<&str>) -> Result<(), String> {
+    let mut doc = read_doc(path)?;
+    match lang {
+        Some(l) => match doc.get_mut("lang").and_then(Item::as_value_mut) {
+            Some(old) => {
+                let decor = old.decor().clone();
+                *old = l.into();
+                *old.decor_mut() = decor;
+            }
+            None => {
+                doc.insert("lang", Item::Value(l.into()));
+            }
+        },
+        None => {
+            doc.remove("lang");
+        }
+    }
+    write_doc(path, &doc)
+}
+
+/// The TOML at `path`, or an empty one if there is no file yet.
+fn read_doc(path: &Path) -> Result<DocumentMut, String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    text.parse().map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn write_doc(path: &Path, doc: &DocumentMut) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
@@ -574,7 +609,7 @@ mod tests {
         assert!(text.contains("# rigctld = \"rigctld\""));
         let c: AppConfig = toml::from_str(&text).unwrap();
         assert_eq!(c.rig.choice(), choice);
-        assert_eq!(c.qth.name, "Santiago, Chile");
+        assert_eq!(c.qth.unwrap().name, "Santiago, Chile");
         assert_eq!(c.audio.rate, 16_000);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
@@ -586,6 +621,31 @@ mod tests {
         let c: AppConfig = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(c.rig.choice(), ftdx10());
         assert_eq!(c.rig.rigctld, "rigctld");
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn lang_and_qth() {
+        let c: AppConfig = toml::from_str("[net]\nenabled = true").unwrap();
+        assert_eq!((c.qth, c.lang, c.lang_locked), (None, None, false), "no [qth]: the UI asks");
+        let mut c = AppConfig::default();
+        c.apply_env(env(&[("SWATLAS_LANG", "es")])).unwrap();
+        assert_eq!((c.lang.as_deref(), c.lang_locked), (Some("es"), true));
+
+        let path = tmp("lang");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, include_str!("../../../docs/swatlas.example.toml")).unwrap();
+        save_lang(&path, Some("es")).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("# Shortwave Atlas config:") && text.contains("# rigctld = \"rigctld\""), "{text}");
+        let c: AppConfig = toml::from_str(&text).unwrap();
+        assert_eq!((c.lang.as_deref(), c.rig.model), (Some("es"), 1042));
+        save_lang(&path, Some("en")).unwrap();
+        let c: AppConfig = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(c.lang.as_deref(), Some("en"));
+        save_lang(&path, None).unwrap();
+        let c: AppConfig = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!((c.lang, c.qth.map(|q| q.name)), (None, Some("Santiago, Chile".into())));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

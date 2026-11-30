@@ -155,7 +155,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("listening.jsonl");
         let cat = crate::sources::bundled_cell().get();
-        let ctx = Ctx { cat: &cat, qth: atlas_core::geo::LatLon { lat: 0.0, lon: 0.0 } };
+        let ctx = Ctx { cat: &cat, qth: atlas_core::geo::LatLon { lat: 0.0, lon: 0.0 }, receiver: None };
         let svc = ListeningService::new(Some(file.clone()));
         svc.set_dwell(10);
         let t0 = 1_781_049_600;

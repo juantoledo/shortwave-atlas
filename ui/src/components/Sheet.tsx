@@ -11,9 +11,12 @@ interface Props {
   /** Under the title, outside the scrolling body (tabs). */
   head?: ReactNode;
   children: ReactNode;
+  /** Stepped aside (the map is being picked on): kept, with what was filled in, but not shown,
+   *  and Escape is not its own. */
+  hidden?: boolean;
 }
 
-export function Sheet({ title, onClose, head, children }: Props) {
+export function Sheet({ title, onClose, head, children, hidden = false }: Props) {
   const t = useT();
   const id = useId();
   const box = useRef<HTMLElement>(null);
@@ -23,10 +26,10 @@ export function Sheet({ title, onClose, head, children }: Props) {
     heading.current?.focus();
     return () => opener?.focus();
   }, []);
-  useDismiss(box, onClose, true, false);
+  useDismiss(box, onClose, !hidden, false);
 
   return (
-    <div className="sheet-layer">
+    <div className="sheet-layer" hidden={hidden}>
       <div className="sheet-backdrop" onClick={onClose} />
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby={id} ref={box}>
         <header className="sheet-head">

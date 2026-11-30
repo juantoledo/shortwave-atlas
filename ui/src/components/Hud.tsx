@@ -17,7 +17,6 @@ export function Hud({ faded, flat }: { faded: boolean; flat: boolean }) {
       </ul>
       <div className={'hud hud-bl' + (faded ? ' faded' : '')}>
         {flat ? (touch ? t.dragToPanTouch : t.dragToPan) : touch ? t.dragToRotateTouch : t.dragToRotate}<br />
-        {touch ? t.tapForQth : t.clickForQth}<br />
         {touch ? t.tapSite : t.clickSite}
       </div>
     </>

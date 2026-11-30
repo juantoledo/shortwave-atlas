@@ -76,7 +76,7 @@
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "top" "main" "dock" "nav";
   }
-  .stage, .browse, .station, .toast { grid-area: main; }
+  .stage, .browse, .station, .toast, .pick-banner { grid-area: main; }
   .app:not([data-view="globe"]) .stage { visibility: hidden; }
   .app:not([data-view="station"]) .station { display: none; }
   .panel-head .panel-tabs { display: none; }
@@ -1225,7 +1225,9 @@ svg.flag.none { fill: none; stroke: var(--dim); stroke-width: 1.1; box-shadow: n
 .sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sheet-head h1 { margin: 0; font: 800 28px/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
 .sheet-head h1:focus { outline: none; }
-.sheet-tabs { flex: none; margin-top: 14px; }
+/* seven tabs: a second row when the labels need it (Spanish) */
+.sheet-tabs { flex: none; flex-wrap: wrap; margin-top: 14px; }
+.sheet-tabs button { flex: 1 0 auto; }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; margin: 14px -20px 0 0; padding-right: 20px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .sheet-body .sec { padding-top: 0; border-top: 0; }
 @media (max-width: 599px) { .sheet { border-left: 0; } }
@@ -1374,6 +1376,24 @@ svg.flag.none { fill: none; stroke: var(--dim); stroke-width: 1.1; box-shadow: n
   .welcome-go { flex: 1 1 100%; }
 }
 .welcome-go { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- The QTH (components/qth): first-run dialog, Settings → My QTH, picking on the map ---------- */
+.qth-setup .welcome-body { padding-bottom: 20px; }
+.qth-setup .welcome-body h1:focus { outline: none; }
+.qth-form .actions { flex-wrap: wrap; margin-top: 10px; }
+.qth-form .actions:last-child { margin-top: 18px; }
+.qth-form .field-check { margin-top: 14px; }
+.qth-form .field-check + .note { margin-top: 0; }
+.field small.warn { color: var(--amber); }
+.field input[aria-invalid="true"] { border-color: rgba(255, 179, 63, 0.7); }
+/* a click on the map places the QTH (App.tsx `picking`) */
+.app[data-picking] #globe, .app[data-picking] #globe canvas { cursor: crosshair; }
+.pick-banner {
+  grid-area: stage; align-self: start; justify-self: center; position: relative; z-index: 30; margin: 12px 12px 0;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); padding: 8px 8px 8px 16px;
+  background: var(--panel-bg); border: 1px solid rgba(255, 179, 63, 0.6); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font: 500 13px/1.4 var(--font-mono); color: var(--amber); animation: rise-in 0.2s ease-out both;
+}
 
 /* ---------- Tour (components/Tour.tsx): all dimmed but the part it shows, a card beside it ---------- */
 .tour-layer { position: fixed; inset: 0; z-index: 35; }

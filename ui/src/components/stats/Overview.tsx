@@ -118,6 +118,7 @@ function NowCard({ s, usual, onTune }: { s: Stats; usual: Usual | null; onTune: 
       <h3 className="h"><span><span className="st-lamp" aria-hidden="true" />{t.statsNow}</span>{n.session.station && <span>{n.session.picked ? t.statsPicked : t.statsGuess}</span>}</h3>
       <p className="st-now-name">{n.session.station ? <StationName r={n.session.station} /> : t.statsUnidentified}</p>
       <p className="st-now-meta"><b>{khz(n.session.freq_hz)} kHz</b> · {fmtSecs(t, secs)}{n.session.km !== null && ` · ${fmtKm(t, n.session.km)}`}</p>
+      {n.session.receiver && <p className="st-now-meta" title={t.qthReceiver}>{n.session.receiver}</p>}
     </section>
   );
 }
