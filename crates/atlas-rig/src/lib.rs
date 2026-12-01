@@ -398,7 +398,7 @@ impl Rig {
         if let RigCommand::SetFreq { .. } | RigCommand::Tune { .. } = cmd {
             cmd.validate(&self.coverage().await)?;
         }
-        let (backend, wake) = {
+        let (backend, wake, power) = {
             let guard = self.running.lock().expect("rig lock");
             let Some(r) = guard.as_ref() else {
                 return Err(CommandError::Conflict("Not connected".into()));
@@ -417,14 +417,23 @@ impl Rig {
                 r.freq.send_replace(Some(t));
                 return Ok(());
             }
-            (r.backend.clone(), r.wake.clone())
+            (r.backend.clone(), r.wake.clone(), r.supervisor.as_ref().map(rigctld::Supervisor::power))
         };
         let res = match cmd {
-            RigCommand::SetPower { on } => backend.set_power(on).await,
+            RigCommand::SetPower { on } => set_power(&*backend, power, on).await,
             _ if self.state.borrow().power != Power::On => Err(CommandError::Conflict("The radio is off".into())),
             RigCommand::SetMode { mode } => backend.set_mode(mode).await,
             RigCommand::SetFreq { .. } | RigCommand::Tune { .. } => unreachable!("handled above"),
         };
+        // the rig took it: show it now, as the next power poll of an off rig can take seconds
+        if res.is_ok() && cmd == (RigCommand::SetPower { on: false }) {
+            self.state.send_if_modified(|s| {
+                let off = RigState::without_rig(s.link, Power::Off);
+                let changed = *s != off;
+                *s = off;
+                changed
+            });
+        }
         wake.notify_one();
         res
     }
@@ -436,6 +445,25 @@ impl Drop for Rig {
             r.tasks.iter().for_each(JoinHandle::abort);
             // dropping the supervisor kills rigctld
         }
+    }
+}
+
+/// Switch the radio. With our own rigctld, `auto_power_on` follows (see `rigctld`): set before
+/// turning on, since Hamlib 4.5 cannot reach a radio that is off without it; dropped after
+/// turning off, so rigctld never wakes the radio on its own.
+async fn set_power(
+    backend: &dyn RigBackend,
+    power: Option<rigctld::PowerControl>,
+    on: bool,
+) -> Result<(), CommandError> {
+    let Some(power) = power else { return backend.set_power(on).await };
+    if on {
+        power.set_auto_power_on(true).await.map_err(CommandError::Rig)?;
+        backend.set_power(true).await
+    } else {
+        backend.set_power(false).await?;
+        // in order, so an "on" right after can't be undone by it (dropping it does not wait)
+        power.set_auto_power_on(false).await.map_err(CommandError::Rig)
     }
 }
 
@@ -800,6 +828,54 @@ mod tests {
         rig.execute(RigCommand::SetPower { on: false }).await.unwrap();
         until(&mut rx, |s| s.power == Power::Off).await;
         assert!(matches!(rig.begin_scan(), Err(CommandError::Conflict(_))));
+    }
+
+    #[tokio::test]
+    async fn off_shows_at_once() {
+        let fake = FakeRigctld::start().await;
+        fake.off_fails().await;
+        let rig = Rig::start(Arc::new(hamlib::Hamlib::new("127.0.0.1", fake.port)));
+        let mut rx = rig.subscribe();
+        until(&mut rx, |s| s.power == Power::On).await;
+        rig.execute(RigCommand::SetPower { on: false }).await.unwrap();
+        assert_eq!(rig.state(), RigState::without_rig(Link::Ok, Power::Off));
+    }
+
+    /// Needs Hamlib: our own rigctld (the dummy rig) is switched off and on, gaining
+    /// `auto_power_on` to turn on and losing it again after turning off.
+    #[tokio::test]
+    async fn spawned_rigctld_powers_off_and_on() {
+        if std::process::Command::new("rigctld").arg("--version").output().is_err() {
+            eprintln!("rigctld not installed: skipping");
+            return;
+        }
+        let cfg = RigConfig { backend: BackendKind::Spawn, port: 45_406, ..RigConfig::default() };
+        let rig = Rig::from_config(&cfg, sim::tests::catalog(), Arc::new(RwLock::new(Qth::default())));
+        let mut rx = rig.subscribe();
+        let wait = |rx: &mut watch::Receiver<RigState>, p: Power| {
+            let mut rx = rx.clone();
+            async move { tokio::time::timeout(Duration::from_secs(20), until(&mut rx, |s| s.power == p)).await.unwrap() }
+        };
+        let starts = |rig: &Rig| -> Vec<String> {
+            let log = rig.diagnostics().rigctld.map(|r| r.log).unwrap_or_default();
+            log.into_iter().filter(|l| l.starts_with("---")).collect()
+        };
+        wait(&mut rx, Power::On).await;
+        assert!(!starts(&rig)[0].contains("auto_power_on"), "never at start");
+
+        rig.execute(RigCommand::SetPower { on: false }).await.unwrap();
+        wait(&mut rx, Power::Off).await;
+        rig.execute(RigCommand::SetPower { on: true }).await.unwrap();
+        let s = wait(&mut rx, Power::On).await;
+        assert!(s.freq_hz.is_some());
+        assert!(starts(&rig).last().unwrap().ends_with("--set-conf=auto_power_on=1"), "{:?}", starts(&rig));
+
+        rig.execute(RigCommand::SetPower { on: false }).await.unwrap();
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        while starts(&rig).len() < 3 && tokio::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(!starts(&rig).last().unwrap().contains("auto_power_on"), "{:?}", starts(&rig));
     }
 
     #[tokio::test]
