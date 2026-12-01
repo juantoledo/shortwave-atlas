@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.1](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.0...v0.21.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump yanked sha2 0.11.2 to 0.11.3 ([1f0512d](https://github.com/juantoledo/shortwave-atlas/commit/1f0512d28370281e01d62feba0835489485ee10e))
+* **linux:** leave GStreamer's JACK plugin out of the AppImage ([270cb78](https://github.com/juantoledo/shortwave-atlas/commit/270cb78ee5ac9364525c4bd965d696aa2a9a5a78))
+* **rig:** power the radio on with Hamlib 4.5, and stay in step with S… ([d41812b](https://github.com/juantoledo/shortwave-atlas/commit/d41812be8363b5e107660ef011f98486ea83a35e))
+* **rig:** power the radio on with Hamlib 4.5, and stay in step with SDR++ ([74ced58](https://github.com/juantoledo/shortwave-atlas/commit/74ced5817aa3cc19f6ee166c56fed498bfbaaf91))
+
 ## [0.21.0](https://github.com/juantoledo/shortwave-atlas/compare/v0.20.2...v0.21.0) (2026-11-30)
 
 
