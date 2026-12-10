@@ -17,4 +17,4 @@ libc = "0.2.190"
 
 [target.'cfg(windows)'.dependencies]
 serialport = { version = "4.10.1", default-features = false }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
