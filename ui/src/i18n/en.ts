@@ -531,7 +531,7 @@ export const en = {
   notesNone: 'No release notes for this version.',
   notesLoading: 'Loading…',
   notesUnavailable: 'The release notes could not be loaded.',
-  byAuthor: 'by CD3DXZ Juan',
+  byAuthor: 'by CA3DXZ Juan',
   aboutBlurb: "Live shortwave broadcast schedule on a 3D globe. See what's on the air right now, then tune it on your own radio via Hamlib. Receive only. Desktop app for Linux, Windows and macOS, or a browser UI from a headless server. Station data from EiBi.",
   sourceCode: 'Source code on GitHub',
   receiveOnly: 'Receive only: Shortwave Atlas never transmits.',
