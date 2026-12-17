@@ -15,7 +15,10 @@ fn client() -> &'static reqwest::Client {
     use std::sync::OnceLock;
     static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
     HTTP.get_or_init(|| {
-        // reqwest is built without a crypto provider of its own: use ring, like Tauri's updater
+        // reqwest is built without a crypto provider of its own: use ring, like Tauri's updater.
+        // rustls deprecates it for lacking post-quantum key exchange, but aws-lc-rs would need
+        // CMake and a C compiler on every target; plain TLS is enough for public JSON and streams.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         reqwest::Client::builder()
             .user_agent(concat!("swatlas/", env!("CARGO_PKG_VERSION")))
