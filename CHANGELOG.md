@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.2](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.1...v0.21.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** bump yanked crates, and keep ring under rustls 0.23.48 ([4b5f4f0](https://github.com/juantoledo/shortwave-atlas/commit/4b5f4f09cfa26f31d23e9944ae2ef9812fbaf79d))
+* **help:** sign as CA3DXZ and link to its QRZ page ([e84bff2](https://github.com/juantoledo/shortwave-atlas/commit/e84bff2ec15b9b55345fc07cbe40078969d47aa0))
+* **help:** sign as CA3DXZ and link to its QRZ page ([a375718](https://github.com/juantoledo/shortwave-atlas/commit/a375718f132236fecdac3185b8a08ab810f61290))
+
 ## [0.21.1](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.0...v0.21.1) (2026-12-01)
 
 
