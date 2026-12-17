@@ -103,7 +103,7 @@ function Extra({ topic, version, meta, api, offered, onTour, onTipsReset }: Extr
     return (
       <>
         <p className="help-app">{t.appName} {version && <span className="ver">{t.versionTag(version)}</span>}</p>
-        <p className="help-by"><a className="link" href="https://cd3dxz.radio" target="_blank" rel="noreferrer">{t.byAuthor}</a></p>
+        <p className="help-by"><a className="link" href="https://www.qrz.com/db/CA3DXZ" target="_blank" rel="noreferrer">{t.byAuthor}</a></p>
         <p>{t.aboutBlurb}</p>
         <p>{t.receiveOnly}</p>
         {meta && <p>{t.listFoot(season)}</p>}

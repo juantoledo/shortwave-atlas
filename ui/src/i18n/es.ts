@@ -512,7 +512,7 @@ export const es: Messages = {
   notesNone: 'Esta versión no tiene notas.',
   notesLoading: 'Cargando…',
   notesUnavailable: 'No se pudieron cargar las notas de versión.',
-  byAuthor: 'por CD3DXZ Juan',
+  byAuthor: 'por CA3DXZ Juan',
   aboutBlurb: 'Horario de emisoras de onda corta en vivo sobre un globo 3D. Mira qué está en el aire ahora mismo y sintonízalo en tu propia radio con Hamlib. Solo recepción. App de escritorio para Linux, Windows y macOS, o una interfaz web desde un servidor sin pantalla. Datos de emisoras de EiBi.',
   sourceCode: 'Código fuente en GitHub',
   receiveOnly: 'Solo recepción: Shortwave Atlas nunca transmite.',
