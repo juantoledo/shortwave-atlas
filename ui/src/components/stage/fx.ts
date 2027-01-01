@@ -5,6 +5,7 @@ import { receivedRing, skywave, type LatLon } from '../../geo/geo';
 import { flagUrl } from '../../catalog/flags';
 import type { SiteDot } from '../../types/generated/SiteDot';
 import { NET_DOT_ID } from '../net';
+import type { MapPalette } from './palette';
 
 export const REDUCE = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** Camera altitudes, in globe radii, for a square view. */
@@ -17,9 +18,6 @@ export const PING_MS = 1600, ARC_MS = 2400;
 export const ROUTE_MS = 1300, TOWER_MS = 700, ARC_IN_MS = 1400;
 /** The turn's speed (OrbitControls' `autoRotateSpeed`: 1 is a turn a minute). */
 export const SPIN = 0.45;
-export const AMBER = '255,179,63', COOL = '127,208,255';
-/** An internet station (the NET band): neither a transmitter's amber nor the QTH's blue. */
-export const NET_RGB = '255,122,196';
 /** A scan ping's size on screen per degree of `pingRadius`. */
 export const PING_PX_PER_DEG = 8;
 
@@ -29,7 +27,7 @@ export interface Pin { lat: number; lng: number; el: HTMLElement }
 export interface Ring { lat: number; lng: number; maxR: number; speed: number; period: number; rgb: string; alpha?: number; live?: boolean; alt?: number }
 export interface Arc { sLat: number; sLng: number; eLat: number; eLng: number; dash: number; gap: number; anim: number; stroke: number; colors: string[] }
 /** The great-circle path from a transmitter home (each view draws it on). */
-/** The route home on the ground; `rgb`: its colour (a transmitter's amber unless said). */
+/** The route home on the ground; `rgb`: its colour (the palette's `route` unless said). */
 export interface Path { site: LatLon; rgb?: string }
 /** A transmitter's signal home, as `skywave` gives it: hops off the ionosphere. */
 export type Sky = ReturnType<typeof skywave>;
@@ -81,30 +79,30 @@ export function siteTip(s: SiteDot, label: { country: string; onAir: string }): 
 
 /** Transmitter sites: short towers where something is on the air (taller with more), flat
  *  dim dots elsewhere, so they stand out from the city lights; the countries of the NET band
- *  are pink, like everything internet on the map; the active site is white, sites
+ *  are pink, like everything internet on the map; the active site is white (dark on the light map), sites
  *  listened to (the Listened lens) glow amber, larger with more time (`listened` 0..1), sites
  *  of stations a scan logged are green (a little larger), and sites of the listener's own
  *  stations violet. Radius in degrees. */
-export const siteColor = (s: SiteDot, active: boolean, logged: boolean, listened?: number) =>
-  active ? '#ffffff'
-  : s.id >= NET_DOT_ID ? `rgba(${NET_RGB},${s.total >= 100 ? 1 : 0.8})`
-  : listened !== undefined ? `rgba(255,179,63,${(0.55 + 0.45 * listened).toFixed(2)})`
-  : logged ? `rgba(79,200,164,${s.on ? 1 : 0.7})`
-  : s.mine > 0 ? `rgba(190,160,255,${s.on ? 1 : 0.75})`
-  : s.on ? `rgba(255,226,160,${s.precise ? 1 : 0.75})` : `rgba(150,185,220,${s.precise ? 0.6 : 0.35})`;
+export const siteColor = (c: MapPalette, s: SiteDot, active: boolean, logged: boolean, listened?: number) =>
+  active ? c.active
+  : s.id >= NET_DOT_ID ? `rgba(${c.net},${s.total >= 100 ? 1 : 0.8})`
+  : listened !== undefined ? `rgba(${c.amber},${(0.55 + 0.45 * listened).toFixed(2)})`
+  : logged ? `rgba(${c.logged},${s.on ? 1 : 0.7})`
+  : s.mine > 0 ? `rgba(${c.mine},${s.on ? 1 : 0.75})`
+  : s.on ? `rgba(${c.siteOn},${s.precise ? 1 : 0.75})` : `rgba(${c.siteQuiet},${s.precise ? 0.6 : 0.35})`;
 export const siteRadius = (s: SiteDot, active: boolean, logged: boolean, listened?: number) =>
   (active ? 0.6 : s.on ? 0.45 : 0.32) + (active ? 0 : listened !== undefined ? 0.15 + 0.5 * listened : logged ? 0.1 : 0);
 export const siteAltitude = (s: SiteDot, active: boolean) => (active ? 0.05 : s.on ? 0.012 + Math.min(0.03, s.on * 0.002) : 0.003);
 
 /** An internet station's route home: a stream has no radio path, so a plain arc in its pink. */
-export function route(site: LatLon, qth: LatLon): Pick<Fx, 'arcs' | 'path' | 'sky'> {
+export function route(c: MapPalette, site: LatLon, qth: LatLon): Pick<Fx, 'arcs' | 'path' | 'sky'> {
   const [a, b] = [site, qth];
   return {
     arcs: [
-      { sLat: a.lat, sLng: a.lon, eLat: b.lat, eLng: b.lon, dash: 1, gap: 0, anim: 0, stroke: 0.22, colors: [`rgba(${NET_RGB},0.4)`, `rgba(${COOL},0.4)`] },
-      { sLat: a.lat, sLng: a.lon, eLat: b.lat, eLng: b.lon, dash: 0.16, gap: 1.2, anim: 2600, stroke: 0.55, colors: ['rgba(255,190,225,1)', `rgba(${COOL},1)`] },
+      { sLat: a.lat, sLng: a.lon, eLat: b.lat, eLng: b.lon, dash: 1, gap: 0, anim: 0, stroke: 0.22, colors: [`rgba(${c.net},${c.line})`, `rgba(${c.cool},${c.line})`] },
+      { sLat: a.lat, sLng: a.lon, eLat: b.lat, eLng: b.lon, dash: 0.16, gap: 1.2, anim: 2600, stroke: 0.55, colors: [`rgba(${c.netPulse},1)`, `rgba(${c.cool},1)`] },
     ],
-    path: { site, rgb: NET_RGB },
+    path: { site, rgb: c.net },
     sky: null,
   };
 }
@@ -125,8 +123,8 @@ const PULSE_HOPS = 0.3, PULSE_EVERY = 2;
 
 /** The skywave's strands, to be given a look (`skyLook`): a hairline over the hops, amber to the
  *  QTH's blue, and the pulses running them home (not with reduced motion). */
-export function skyStrands(): SkyPath[] {
-  const base: SkyPath = { pts: [], colors: [`rgba(${AMBER},0.45)`, `rgba(${COOL},0.45)`], stroke: null, dash: 1, gap: 0, anim: 0 };
+export function skyStrands(c: MapPalette): SkyPath[] {
+  const base: SkyPath = { pts: [], colors: [`rgba(${c.amber},${c.line + 0.05})`, `rgba(${c.cool},${c.line + 0.05})`], stroke: null, dash: 1, gap: 0, anim: 0 };
   return REDUCE ? [base] : [base, { pts: [], colors: '', stroke: 0, dash: 1, gap: 0, anim: 0 }];
 }
 
@@ -138,12 +136,12 @@ function pulseOf(sky: Sky, tier: number) {
 }
 
 /** Lay `skyStrands` over `sky`, the pulse looking as `tier` says, in place. */
-export function skyLook(strands: readonly SkyPath[], sky: Sky, tier: number): void {
+export function skyLook(c: MapPalette, strands: readonly SkyPath[], sky: Sky, tier: number): void {
   for (const s of strands) s.pts = sky.pts;
   const pulse = strands[1];
   if (!pulse) return;
   const { look, dash, gap, anim } = pulseOf(sky, tier);
-  Object.assign(pulse, { dash, gap, anim, colors: `rgba(255,228,175,${look.alpha})`, stroke: look.stroke });
+  Object.assign(pulse, { dash, gap, anim, colors: `rgba(${c.pulse},${look.alpha})`, stroke: look.stroke });
 }
 
 /** A splash's size off the ground and off the ionosphere (degrees), and how long one lasts (ms). */
@@ -153,14 +151,14 @@ const SPLASH_R = 2.4, FLASH_R = 1.6, SPLASH_MS = 700;
  *  ionosphere, smaller, up where it turns), sent as it is added and every pulse after, and when to
  *  add it (ms after the pulse strand showed with the look of `tier`; not before `after`, while the
  *  strand is still growing in). */
-export function splashRings(sky: Sky, tier: number, after: number): { ring: Ring; at: number }[] {
+export function splashRings(c: MapPalette, sky: Sky, tier: number, after: number): { ring: Ring; at: number }[] {
   const { look, dash, gap, anim } = pulseOf(sky, tier), period = (dash + gap) * anim;
   return sky.bounces.map((b) => {
     // a pulse's head is at `dash` when the strand shows, and runs its length in `anim`
     let at = ((((b.along - dash) * anim) % period) + period) % period;
     while (at < after) at += period;
     const r = b.alt > 0 ? FLASH_R : SPLASH_R;
-    return { ring: { lat: b.lat, lng: b.lon, alt: b.alt, maxR: r, speed: r / (SPLASH_MS / 1000), period, rgb: '255,228,175', alpha: look.alpha }, at };
+    return { ring: { lat: b.lat, lng: b.lon, alt: b.alt, maxR: r, speed: r / (SPLASH_MS / 1000), period, rgb: c.pulse, alpha: look.alpha }, at };
   });
 }
 
@@ -176,20 +174,20 @@ export function beatRings(p: LatLon, rgb: string, listening: boolean, calm: Ring
 }
 
 /** A transmitter on the air: its steady ring, or the beat while listened to. */
-export const siteRings = (p: LatLon, listening: boolean): Ring[] =>
-  beatRings(p, AMBER, listening, [{ lat: p.lat, lng: p.lon, maxR: 7, speed: 3.2, period: 1400, rgb: AMBER }]);
+export const siteRings = (c: MapPalette, p: LatLon, listening: boolean): Ring[] =>
+  beatRings(p, c.amber, listening, [{ lat: p.lat, lng: p.lon, maxR: 7, speed: 3.2, period: 1400, rgb: c.amber }]);
 
 /** An internet station's place: one slow ring while it is only tuned; while it plays, a beat of
  *  quick wide rings with a tighter one inside, its audio going out. */
-export function netRings(p: LatLon, playing: boolean): Ring[] {
-  return beatRings(p, NET_RGB, playing, [{ lat: p.lat, lng: p.lon, rgb: NET_RGB, maxR: 4, speed: 1.5, period: 2600, alpha: 0.6 }]);
+export function netRings(c: MapPalette, p: LatLon, playing: boolean): Ring[] {
+  return beatRings(p, c.net, playing, [{ lat: p.lat, lng: p.lon, rgb: c.net, maxR: 4, speed: 1.5, period: 2600, alpha: 0.6 }]);
 }
 
 /** What arrives at the QTH from an internet station while it plays (no S-meter to follow). */
-export const netQthRing = (q: LatLon): Ring => ({ lat: q.lat, lng: q.lon, maxR: 4.5, speed: 2, period: 2200, rgb: COOL });
+export const netQthRing = (c: MapPalette, q: LatLon): Ring => ({ lat: q.lat, lng: q.lon, maxR: 4.5, speed: 2, period: 2200, rgb: c.cool });
 
-export const qthRing = (q: LatLon): Ring => ({ lat: q.lat, lng: q.lon, maxR: 4.5, speed: 2, period: 2200, rgb: COOL, live: true });
-export const sonarRing = (q: LatLon): Ring => ({ lat: q.lat, lng: q.lon, maxR: 25, speed: 6, period: 2500, rgb: COOL, alpha: 0.6 });
+export const qthRing = (c: MapPalette, q: LatLon): Ring => ({ lat: q.lat, lng: q.lon, maxR: 4.5, speed: 2, period: 2200, rgb: c.cool, live: true });
+export const sonarRing = (c: MapPalette, q: LatLon): Ring => ({ lat: q.lat, lng: q.lon, maxR: 25, speed: 6, period: 2500, rgb: c.cool, alpha: 0.6 });
 
 /** A ring's size and pace now: the received ring's follow the S-meter (`level`, smoothed dB). */
 export function ringNow(r: Ring, level: number | null): { maxR: number; speed: number; period: number; alpha: number } {

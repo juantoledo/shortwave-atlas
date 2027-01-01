@@ -22,9 +22,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { altitudeAt, angleDeg, clamp, easeInOut, frameAltitude, frameWithHome, fromVec, hermiteEase, initialSlope, midpoint, pingAlpha, pingRadius, skyTier, slerp, toVec, type LatLon, type Vec3 } from '../../geo/geo';
 import { SIGNAL_DB } from '../scan';
-import { ARC_MS, COOL, HOME_ALT, LOCK_ALT, mkPin, mkPulse, netQthRing, netRings, NO_FX, NO_SCAN_FX, siteRings, PING_MS, PING_PX_PER_DEG, qthRing, REDUCE, ROUTE_MS, route, skyLook, skyRoute, skyStrands, splashRings, sonarRing, SPIN, START_ALT, type Arc, type Fx, type Path, type Pin, type Ring, type ScanFx, type SkyPath } from './fx';
+import { ARC_MS, HOME_ALT, LOCK_ALT, mkPin, mkPulse, netQthRing, netRings, NO_FX, NO_SCAN_FX, siteRings, PING_MS, PING_PX_PER_DEG, qthRing, REDUCE, ROUTE_MS, route, skyLook, skyRoute, skyStrands, splashRings, sonarRing, SPIN, START_ALT, type Arc, type Fx, type Path, type Pin, type Ring, type ScanFx, type SkyPath } from './fx';
+import { MAP_PALETTES } from './palette';
 import type { Meter } from '../../hooks/meter';
 import type { MapMode } from '../../hooks/useDisplay';
+import type { Theme } from '../../theme';
 import { keep, loadKept, readPov } from '../../hooks/usePersisted';
 import type { Candidate } from '../../types/generated/Candidate';
 import type { Qth } from '../../types/generated/Qth';
@@ -105,6 +107,8 @@ export interface StageInput {
   sites: SiteDot[];
   /** Which view this is (each keeps where its camera rested). */
   mode: MapMode;
+  /** Its colours. Fixed while the view is up: another theme mounts it again (Globe.tsx). */
+  theme: Theme;
   /** The S-meter (dB over S9) while the rig is on, read each frame. */
   meter: Meter | null;
   /** While a band scan runs: its last steps measured, and the noise floor so far. */
@@ -156,7 +160,8 @@ export interface Stage {
   hover(on: boolean): void;
 }
 
-export function useStage({ sel, net, listening, qth, frame: framing, paused, onInteract, sites, mode, meter, scan, finale, lookAt }: StageInput): Stage {
+export function useStage({ sel, net, listening, qth, frame: framing, paused, onInteract, sites, mode, theme, meter, scan, finale, lookAt }: StageInput): Stage {
+  const pal = MAP_PALETTES[theme];
   const cam = useRef<Camera | null>(null);
   const [ready, setReady] = useState(false);
   const [fx, setFx] = useState<Fx>(NO_FX);
@@ -351,13 +356,13 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
         const site = { lat: n.lat, lon: n.lon };
         const live = netRef.current?.key === n.key && netRef.current.playing;
         const station = { lat: n.lat, lng: n.lon, el: mkPin('net' + (live ? ' playing' : ''), n.name, n.sub, n.flag) };
-        setFx({ ...NO_FX, station, rings: netRings(site, live) });
+        setFx({ ...NO_FX, station, rings: netRings(pal, site, live) });
         // then the route home, as for a transmitter, in the station's pink
         await sleep(450); if (my !== seq.current) return;
-        setFx((f) => ({ ...f, ...route(site, qthRef.current) }));
+        setFx((f) => ({ ...f, ...route(pal, site, qthRef.current) }));
         await sleep(ROUTE_MS); if (my !== seq.current) return;
         const playing = !!netRef.current?.playing;
-        setFx((f) => ({ ...f, rings: [...netRings(site, playing), ...(playing ? [netQthRing(qthRef.current)] : [])] }));
+        setFx((f) => ({ ...f, rings: [...netRings(pal, site, playing), ...(playing ? [netQthRing(pal, qthRef.current)] : [])] }));
         if (!frameRef.current || grabbed.current === my) return;
         await sleep(1100); if (my !== seq.current || grabbed.current === my) return;
         const mid = midpoint(qthRef.current, site);
@@ -392,13 +397,13 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
       if (my !== seq.current) return;
       const beat = on && listeningRef.current;
       const station = { lat: site.lat, lng: site.lon, el: mkPin(on ? (beat ? 'playing' : '') : 'off', sel.station.name, sel.site.name, sel.station.flag) };
-      setFx({ ...NO_FX, station, rings: on ? siteRings(site, beat) : [] });
+      setFx({ ...NO_FX, station, rings: on ? siteRings(pal, site, beat) : [] });
       if (!on) return;
       await sleep(450); if (my !== seq.current) return;
       setFx((f) => ({ ...f, ...skyRoute(site, qthRef.current) }));
       // received when the path lands
       await sleep(ROUTE_MS); if (my !== seq.current) return;
-      setFx((f) => ({ ...f, rings: [...f.rings, qthRing(qthRef.current)] }));
+      setFx((f) => ({ ...f, rings: [...f.rings, qthRing(pal, qthRef.current)] }));
       if (!frameRef.current || grabbed.current === my) return;
       await sleep(1100); if (my !== seq.current || grabbed.current === my) return;
       const mid = midpoint(qthRef.current, site);
@@ -416,8 +421,8 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
     setFx((f) => {
       if (!f.station?.el.classList.contains('net')) return f;
       f.station.el.classList.toggle('playing', netPlaying);
-      const home = f.path ? (netPlaying ? [netQthRing(q)] : []) : [];
-      return { ...f, rings: [...netRings({ lat: n.lat, lon: n.lon }, netPlaying), ...home] };
+      const home = f.path ? (netPlaying ? [netQthRing(pal, q)] : []) : [];
+      return { ...f, rings: [...netRings(pal, { lat: n.lat, lon: n.lon }, netPlaying), ...home] };
     });
   }, [netPlaying]);
   useEffect(() => {
@@ -427,7 +432,7 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
     setFx((f) => {
       if (!f.station || f.station.el.classList.contains('net')) return f;
       f.station.el.classList.toggle('playing', listening);
-      return { ...f, rings: [...siteRings(site, listening), ...f.rings.filter((r) => r.rgb === COOL)] };
+      return { ...f, rings: [...siteRings(pal, site, listening), ...f.rings.filter((r) => r.rgb === pal.cool)] };
     });
   }, [listening]);
 
@@ -470,7 +475,7 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
         if (signal && !REDUCE) {
           arcs.push({
             sLat: s.lat, sLng: s.lon, eLat: q.lat, eLng: q.lon, dash: 0.25, gap: 1.2, anim: 1100, stroke: 0.45,
-            colors: ['rgba(255,228,175,0.95)', `rgba(${COOL},0.9)`], until: now + ARC_MS,
+            colors: [`rgba(${pal.pulse},0.95)`, `rgba(${pal.cool},0.9)`], until: now + ARC_MS,
           });
         }
       }
@@ -592,17 +597,17 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
     return () => cancelAnimationFrame(raf);
   }, [ready, paused]);
 
-  const sonar = useMemo(() => sonarRing(qth), [qth]);
+  const sonar = useMemo(() => sonarRing(pal, qth), [qth]);
   const arcs = useMemo(() => [...fx.arcs, ...scanFx.arcs], [fx.arcs, scanFx.arcs]);
 
   // Moving the QTH redraws the route in place (the same path: redrawn at once, not drawn on again).
   useEffect(() => {
     setFx((f) => {
       if (!f.path) return f;
-      const n = netRef.current, rings = f.rings.filter((r) => r.rgb !== COOL);
-      if (n) return { ...f, ...route({ lat: n.lat, lon: n.lon }, qth), path: f.path, rings: n.playing ? [...rings, netQthRing(qth)] : rings };
+      const n = netRef.current, rings = f.rings.filter((r) => r.rgb !== pal.cool);
+      if (n) return { ...f, ...route(pal, { lat: n.lat, lon: n.lon }, qth), path: f.path, rings: n.playing ? [...rings, netQthRing(pal, qth)] : rings };
       if (!sel) return f;
-      return { ...f, ...skyRoute({ lat: sel.site.lat, lon: sel.site.lon }, qth), path: f.path, rings: [...rings, qthRing(qth)] };
+      return { ...f, ...skyRoute({ lat: sel.site.lat, lon: sel.site.lon }, qth), path: f.path, rings: [...rings, qthRing(pal, qth)] };
     });
   }, [qth.lat, qth.lon]);
 
@@ -622,8 +627,8 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
       strands.current = null;
       return [];
     }
-    if (strands.current?.path !== fx.path) strands.current = { path: fx.path, sky: skyStrands() };
-    skyLook(strands.current.sky, fx.sky, tier);
+    if (strands.current?.path !== fx.path) strands.current = { path: fx.path, sky: skyStrands(pal) };
+    skyLook(pal, strands.current.sky, fx.sky, tier);
     return [...strands.current.sky];
   }, [fx.sky, fx.path, tier]);
   // A splash where it bounces off the ground as each pulse touches down: the views send a ring as
@@ -637,7 +642,7 @@ export function useStage({ sel, net, listening, qth, frame: framing, paused, onI
     const fresh = splashed.current !== st;
     splashed.current = st;
     if (!st || !s || st.length < 2) return;
-    const ids = splashRings(s, tier, fresh && !REDUCE ? ROUTE_MS : 0).map(({ ring, at }) => setTimeout(() => setSplashes((l) => [...l, ring]), at));
+    const ids = splashRings(pal, s, tier, fresh && !REDUCE ? ROUTE_MS : 0).map(({ ring, at }) => setTimeout(() => setSplashes((l) => [...l, ring]), at));
     return () => ids.forEach(clearTimeout);
   }, [sky]);
 

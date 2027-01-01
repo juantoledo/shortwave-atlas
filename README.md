@@ -151,7 +151,8 @@ still work as overrides. The QTH is set on the first start, or any time in **Set
 (a country, a Maidenhead grid locator, coordinates or a pick on the map; clicks on the map never move
 it on their own). It is saved in `~/.config/swatlas/qth.json`; the callsign, receiver and the QTH's
 privacy for remote browsers in `profile.json` beside it. `[qth]` in the TOML is only the starting
-point, and `lang` (en, es) can also be set in **Settings → Display**.
+point, and `lang` (en, es) can also be set in **Settings → Display**. The theme is there too: light,
+dark, or automatic (the default), which follows the system; each device keeps its own.
 
 Rig-specific notes live in `docs/rigs/` (start with `ftdx10.md`; SDR++ as the radio: `sdrpp.md`).
 

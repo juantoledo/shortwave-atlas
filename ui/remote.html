@@ -3,8 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#070d15">
+  <script>
+    // the theme before the first paint (src/theme.ts has it from then on)
+    (function () {
+      var t = null;
+      try { t = JSON.parse(localStorage.getItem('swatlas.theme')); } catch (e) { /* as the system has it */ }
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <title>Shortwave Atlas</title>
 </head>
 <body>

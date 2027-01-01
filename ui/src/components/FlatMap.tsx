@@ -10,9 +10,11 @@ import { useCallback, useEffect, useMemo, useRef, type PointerEvent } from 'reac
 import { angleDeg, clamp, greatCircle, RAD, sunVec, type LatLon } from '../geo/geo';
 import { altFor, clampLat, copies, lerpFlat, project, pxPerDeg, unwrap, wrapLon, type FlatView as View } from '../geo/flat';
 import { FlatTexture } from '../geo/flatTexture';
+import { NIGHT_LOOKS } from '../geo/shade';
 import { GlobeTexture, makeStars, textureWidth } from '../geo/texture';
 import { Controls } from './stage/Controls';
 import { ARC_IN_MS, MAX_ALT, MIN_ALT, REDUCE, ringColor, ringNow, siteColor, siteRadius, siteTip, START_ALT, TOWER_MS, type Arc, type Ring, type SkyPath } from './stage/fx';
+import { MAP_PALETTES } from './stage/palette';
 import { useStage, type Camera, type Pov, type ViewProps } from './stage/useStage';
 import { useStageShape } from './stage/useStageShape';
 import type { SiteDot } from '../types/generated/SiteDot';
@@ -29,7 +31,6 @@ const DRAG_PX = 4;
 const WHEEL_K = 0.0015;
 /** The turn (`SPIN` is 0.45): OrbitControls' 6° a second per unit of speed, westward. */
 const TURN_DEG_PER_S = 6;
-const OCEAN = '#0b1d31';
 /** The canvas's pixels per CSS px at most (as the globe's renderer). */
 const MAX_DPR = 2;
 /** The skywave's hops stand this much taller than on the globe, at most this share of the view. */
@@ -100,14 +101,15 @@ function strokeRunning(g: CanvasRenderingContext2D, pts: [number, number][], col
 }
 
 export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boolean }) {
-  const { qth, frame: framing, onFrame, paused, sites, activeSite, loggedSites, listenedSites, mode, onMode, noGlobe, failedMsg } = props;
+  const { qth, frame: framing, onFrame, paused, sites, activeSite, loggedSites, listenedSites, mode, onMode, noGlobe, failedMsg, theme } = props;
+  const pal = MAP_PALETTES[theme];
   const stage = useStage(props);
   const { attach, routeProgress, level, hover, userStart } = stage;
   const { stage: el, view, size, shape, offset } = useStageShape();
   const canvas = useRef<HTMLCanvasElement>(null);
   const pinLayer = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const stars = useMemo(() => makeStars(), []);
+  const stars = useMemo(() => (pal.stars ? makeStars() : null), []);
   const tex = useRef<FlatTexture | null>(null);
   /** Bumped each time the map is painted again (the sun moved). */
   const texGen = useRef(0);
@@ -243,7 +245,7 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
       const map = tex.current?.image(worldW * dpr);
       for (const dx of copies(mx, mx + worldW, worldW, w)) {
         if (map) bg.drawImage(map, mx + dx, my, worldW, worldH);
-        else { bg.fillStyle = OCEAN; bg.fillRect(mx + dx, my, worldW, worldH); }
+        else { bg.fillStyle = pal.ocean; bg.fillRect(mx + dx, my, worldW, worldH); }
       }
       base.current = b = { c: bc, key };
     }
@@ -275,7 +277,7 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
 
     // the route home on the ground, drawing itself on
     if (sc.path) {
-      g.strokeStyle = `rgba(${sc.path.rgb ?? '255,200,130'},0.4)`;
+      g.strokeStyle = `rgba(${sc.path.rgb ?? pal.route},${pal.line})`;
       g.lineWidth = 1.5;
       strokeCopies(g, arcPx(v, sc.path.site, sc.qth, 0), progress, worldW, w);
     }
@@ -287,7 +289,7 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
       const [x, y] = project(v, site);
       if (y < -r * 3 || y > h + r * 3) continue;
       const isActive = id === sc.activeSite;
-      g.fillStyle = siteColor(site, isActive, sc.loggedSites.has(id), sc.listenedSites.get(id));
+      g.fillStyle = siteColor(pal, site, isActive, sc.loggedSites.has(id), sc.listenedSites.get(id));
       for (const dx of copies(x - r * 3, x + r * 3, worldW, w)) {
         if (isActive) { active = [x + dx, y, r]; continue; }
         if (site.on) {
@@ -300,7 +302,7 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
     }
     if (active) {
       const [x, y, r] = active;
-      g.fillStyle = '#ffffff';
+      g.fillStyle = pal.active;
       g.globalAlpha = 0.3;
       g.beginPath(); g.arc(x, y, r * 2.6, 0, 2 * Math.PI); g.fill();
       g.globalAlpha = 1;
@@ -364,9 +366,9 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
   }, []);
   useEffect(() => {
     let live = true, off: (() => void) | undefined;
-    GlobeTexture.shared(TEXTURE_WIDTH).then((gt) => {
+    GlobeTexture.shared(TEXTURE_WIDTH, theme).then((gt) => {
       if (!live) return;
-      const ft = (tex.current = new FlatTexture(gt));
+      const ft = (tex.current = new FlatTexture(gt, NIGHT_LOOKS[theme]));
       paint();
       off = ft.onRestored(paint);
     }).catch((e) => console.warn('flat map texture:', e));
@@ -493,7 +495,7 @@ export function FlatView(props: ViewProps & { failedMsg: string; noGlobe?: boole
 
   return (
     <>
-      <div className="stars" style={{ backgroundImage: `url(${stars})` }} />
+      {stars && <div className="stars" style={{ backgroundImage: `url(${stars})` }} />}
       <div className="globe-view" ref={view} />
       <div
         id="globe"

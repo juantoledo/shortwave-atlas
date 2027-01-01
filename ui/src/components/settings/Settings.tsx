@@ -7,6 +7,7 @@ import type { DisplayApi } from '../../hooks/useDisplay';
 import type { UpdateApi } from '../../hooks/useUpdate';
 import type { UserStationsApi } from '../../hooks/useUserStations';
 import { useT } from '../../i18n';
+import type { ThemeApi } from '../../theme';
 import type { CatalogMeta } from '../../types/generated/CatalogMeta';
 import type { Info } from '../../types/generated/Info';
 import type { Os } from '../../types/generated/Os';
@@ -31,6 +32,7 @@ interface Props {
   rig: RigState;
   update: UpdateApi;
   display: DisplayApi;
+  theme: ThemeApi;
   meta: CatalogMeta | null;
   mine: UserStationsApi;
   tab: SettingsTab;
@@ -52,7 +54,7 @@ interface Props {
   onLang: (lang: string | null) => void;
 }
 
-export function Settings({ api, info, os, rig, update, display, meta, mine, tab, onTab, onClose, onError, onApplied, net, onNetOn, listen, hidden, onPick, onQthSaved, onLang }: Props) {
+export function Settings({ api, info, os, rig, update, display, theme, meta, mine, tab, onTab, onClose, onError, onApplied, net, onNetOn, listen, hidden, onPick, onQthSaved, onLang }: Props) {
   const t = useT();
   const label = { qth: t.qthSection, rig: t.rigSection, audio: t.audioSection, sources: t.sourcesSection, remote: t.remoteSection, display: t.displaySection, updates: t.updatesSection };
   const tabs = (
@@ -71,7 +73,7 @@ export function Settings({ api, info, os, rig, update, display, meta, mine, tab,
       <div hidden={tab !== 'sources'}><SourcesSection api={api} meta={meta} mine={mine} net={net} onError={onError} onApplied={onApplied} onNetOn={onNetOn} /></div>
       {/* only while shown: it polls the server */}
       <div hidden={tab !== 'remote'}>{tab === 'remote' && <RemoteSection api={api} os={os} listen={listen} onAudio={() => onTab('audio')} onError={onError} />}</div>
-      <div hidden={tab !== 'display'}><DisplaySection display={display} lang={info.lang} langLocked={info.lang_locked} onLang={onLang} /></div>
+      <div hidden={tab !== 'display'}><DisplaySection display={display} theme={theme} lang={info.lang} langLocked={info.lang_locked} onLang={onLang} /></div>
       <div hidden={tab !== 'updates'}><UpdatesSection update={update} onError={onError} /></div>
     </Sheet>
   );
