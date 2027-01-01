@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.22.0](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.2...v0.22.0) (2027-01-01)
+
+
+### Features
+
+* **ui:** add a light theme ([8fb0c86](https://github.com/juantoledo/shortwave-atlas/commit/8fb0c86d39653e0fb0b3c750e0f79d6d9ba52d35))
+* **ui:** add a light theme ([9e985f2](https://github.com/juantoledo/shortwave-atlas/commit/9e985f28ee3b5389009b50cd64de3db67801e0ba))
+
+
+### Bug Fixes
+
+* **deps:** update zbus, zvariant and field-offset ([d8a120f](https://github.com/juantoledo/shortwave-atlas/commit/d8a120faa346d186c12b1c91a2e2010f8309d91f))
+* **eibi:** refresh the EiBi sked-b26.csv schedule ([759d175](https://github.com/juantoledo/shortwave-atlas/commit/759d175ef5ea7ba8fc8c5e8353b43dc13be6ce9e))
+* **eibi:** refresh the EiBi sked-b26.csv schedule ([a53ce5e](https://github.com/juantoledo/shortwave-atlas/commit/a53ce5ef162124574b020d283fd326a96472c751))
+
 ## [0.21.2](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.1...v0.21.2) (2026-12-17)
 
 
