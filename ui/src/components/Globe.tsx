@@ -14,10 +14,12 @@ import GlobeGL, { type GlobeMethods } from 'react-globe.gl';
 import { BufferAttribute, BufferGeometry, CanvasTexture, Line, LineBasicMaterial, MeshPhongMaterial, SRGBColorSpace, Texture } from 'three';
 import { angleDeg, fitAltitude, greatCircle, sunVec, type LatLon } from '../geo/geo';
 import { applyNight, type Night } from '../geo/night';
+import { NIGHT_LOOKS } from '../geo/shade';
 import { GlobeTexture, makeStars, textureWidth } from '../geo/texture';
 import { FlatView } from './FlatMap';
 import { Controls } from './stage/Controls';
 import { MAX_ALT, MIN_ALT, REDUCE, ringColor, ringNow, siteAltitude, siteColor, siteRadius, siteTip, TOWER_MS, ARC_IN_MS, ROUTE_MS, type Pin, type Ring } from './stage/fx';
+import { MAP_PALETTES } from './stage/palette';
 import { useStage, type Camera, type ViewProps } from './stage/useStage';
 import { useStageShape } from './stage/useStageShape';
 import { stableSites } from './stableSites';
@@ -27,18 +29,18 @@ import type { SiteDot } from '../types/generated/SiteDot';
 const SUN_MS = 1000;
 
 /** A 1×1 ocean-coloured image: three-globe only reports "ready" after loading an image. */
-function placeholder(): string {
+function placeholder(ocean: string): string {
   const c = document.createElement('canvas');
   c.width = c.height = 1;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#0b1d31';
+  g.fillStyle = ocean;
   g.fillRect(0, 0, 1, 1);
   return c.toDataURL('image/png');
 }
 
 /** The great-circle path from `site` to `qth` as a line just above the ground (`coords`: the
  *  globe's), a vertex per degree, to be drawn on with its draw range. */
-function routeLine(site: LatLon, qth: LatLon, coords: GlobeMethods['getCoords'], rgb = '255,200,130'): Line {
+function routeLine(site: LatLon, qth: LatLon, coords: GlobeMethods['getCoords'], rgb: string, opacity: number): Line {
   const pts = greatCircle(site, qth, Math.max(16, Math.round(angleDeg(site, qth))));
   const pos = new Float32Array(pts.length * 3);
   pts.forEach((p, i) => {
@@ -48,7 +50,7 @@ function routeLine(site: LatLon, qth: LatLon, coords: GlobeMethods['getCoords'],
   const geom = new BufferGeometry();
   geom.setAttribute('position', new BufferAttribute(pos, 3));
   const [r, g, b] = rgb.split(',').map(Number);
-  return new Line(geom, new LineBasicMaterial({ color: (r << 16) | (g << 8) | b, transparent: true, opacity: 0.4, depthWrite: false }));
+  return new Line(geom, new LineBasicMaterial({ color: (r << 16) | (g << 8) | b, transparent: true, opacity, depthWrite: false }));
 }
 
 // Accessors live out here (or in useCallback) so each render hands the globe the same functions:
@@ -59,12 +61,13 @@ const pinEl = (d: object) => (d as Pin).el;
 const hopAlt = (p: object) => (p as [number, number, number])[2];
 
 function GlobeView(props: ViewProps) {
-  const { qth, frame: framing, onFrame, paused, sites, activeSite, loggedSites, listenedSites, mode, onMode } = props;
+  const { qth, frame: framing, onFrame, paused, sites, activeSite, loggedSites, listenedSites, mode, onMode, theme } = props;
+  const pal = MAP_PALETTES[theme];
   const stage = useStage(props);
   const { attach, routeProgress, level, hover } = stage;
   const { stage: el, view, size, shape, offset } = useStageShape();
   const globe = useRef<GlobeMethods>(undefined);
-  const placeholderUrl = useMemo(placeholder, []);
+  const placeholderUrl = useMemo(() => placeholder(pal.ocean), []);
   // our own material (three-globe's default), so the drawn texture can be swapped in
   const material = useMemo(() => new MeshPhongMaterial({ color: 0x000000 }), []);
   const texture = useRef<{ tex: Texture; night: Night; off: () => void } | null>(null);
@@ -97,7 +100,7 @@ function GlobeView(props: ViewProps) {
   /** Swap the placeholder for the drawn texture, shaded for day and night by the sun. */
   const loadTexture = useCallback(async (g: GlobeMethods) => {
     const caps = g.renderer().capabilities;
-    const gt = await GlobeTexture.shared(Math.min(textureWidth(), caps.maxTextureSize));
+    const gt = await GlobeTexture.shared(Math.min(textureWidth(), caps.maxTextureSize), theme);
     if (texture.current || !globe.current) return;
     // the base layer is the loaded image itself (or a canvas, scaled down for a small GPU)
     const tex = new Texture(gt.base);
@@ -108,7 +111,7 @@ function GlobeView(props: ViewProps) {
     lights.anisotropy = tex.anisotropy;
     material.map?.dispose(); // the placeholder
     material.map = tex;
-    const night = applyNight(material, lights);
+    const night = applyNight(material, lights, NIGHT_LOOKS[theme]);
     night.setSun(sunVec(new Date()));
     // a GPU reset blanks the layers' canvases: once painted again, they go up again
     const off = gt.onRestored(() => {
@@ -156,7 +159,7 @@ function GlobeView(props: ViewProps) {
   useEffect(() => {
     const g = globe.current;
     if (!stage.ready || !g || !path) return;
-    const line = routeLine(path.site, qth, g.getCoords, path.rgb);
+    const line = routeLine(path.site, qth, g.getCoords, path.rgb ?? pal.route, pal.line);
     line.geometry.setDrawRange(0, Math.ceil(routeProgress(performance.now()) * line.geometry.getAttribute('position').count));
     g.scene().add(line);
     routing.current = line;
@@ -183,7 +186,7 @@ function GlobeView(props: ViewProps) {
   const siteCache = useRef(new Map<number, SiteDot>());
   const shownSites = useRef<readonly SiteDot[]>([]);
   const points = useMemo(() => (shownSites.current = stableSites(siteCache.current, shownSites.current, sites)), [sites]);
-  const stars = useMemo(() => makeStars(), []);
+  const stars = useMemo(() => (pal.stars ? makeStars() : null), []);
   const pointAltitude = useCallback((d: object) => siteAltitude(d as SiteDot, (d as SiteDot).id === activeSite), [activeSite]);
   const pointRadius = useCallback((d: object) => {
     const id = (d as SiteDot).id;
@@ -191,7 +194,7 @@ function GlobeView(props: ViewProps) {
   }, [activeSite, loggedSites, listenedSites]);
   const pointColor = useCallback((d: object) => {
     const id = (d as SiteDot).id;
-    return siteColor(d as SiteDot, id === activeSite, loggedSites.has(id), listenedSites.get(id));
+    return siteColor(pal, d as SiteDot, id === activeSite, loggedSites.has(id), listenedSites.get(id));
   }, [activeSite, loggedSites, listenedSites]);
   const pointLabel = useCallback((d: object) => siteTip(d as SiteDot, handlers.current.siteLabel(d as SiteDot)), []);
   // a click moves the QTH only while picking it (Settings → My QTH)
@@ -207,7 +210,7 @@ function GlobeView(props: ViewProps) {
 
   return (
     <>
-      <div className="stars" style={{ backgroundImage: `url(${stars})` }} />
+      {stars && <div className="stars" style={{ backgroundImage: `url(${stars})` }} />}
       <div className="globe-view" ref={view} />
       <div id="globe" ref={el}>
         {size.w > 0 && (
@@ -220,7 +223,7 @@ function GlobeView(props: ViewProps) {
             backgroundColor="rgba(0,0,0,0)"
             globeImageUrl={placeholderUrl}
             globeMaterial={material}
-            atmosphereColor="#4d8fd6"
+            atmosphereColor={pal.atmosphere}
             atmosphereAltitude={0.17}
             showGraticules={false}
             onGlobeReady={onReady}
@@ -291,11 +294,12 @@ class GlobeBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-/** Renders again only when a prop changes, so pass stable callbacks. */
+/** Renders again only when a prop changes, so pass stable callbacks. Another theme mounts the view
+ *  again, as switching views does: the camera stays where it was, the route draws again. */
 export const Globe = memo(function Globe(props: ViewProps & { failedMsg: string }) {
-  if (props.mode === 'flat') return <FlatView key="flat" {...props} />;
+  if (props.mode === 'flat') return <FlatView key={`flat-${props.theme}`} {...props} />;
   return (
-    <GlobeBoundary key="globe" fallback={<FlatView {...props} noGlobe />}>
+    <GlobeBoundary key={`globe-${props.theme}`} fallback={<FlatView {...props} noGlobe />}>
       <GlobeView {...props} />
     </GlobeBoundary>
   );

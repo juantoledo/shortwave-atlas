@@ -46,7 +46,7 @@ interface HeatProps {
 
 /** A cell's fill: amber by level, inline (older webviews have no `color-mix`). */
 const heatStyle = (lv: number): CSSProperties | undefined =>
-  lv > 0 ? { background: `rgba(255, 179, 63, ${(0.15 + 0.85 * lv).toFixed(2)})` } : undefined;
+  lv > 0 ? { background: `rgba(var(--amber-rgb), ${(0.15 + 0.85 * lv).toFixed(2)})` } : undefined;
 
 /** A grid of cells, darker to brighter amber by value. */
 export function Heat({ cells, rowLabels, colLabels, title }: HeatProps) {

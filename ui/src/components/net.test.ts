@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { NO_FILTERS, type Filters } from '../hooks/useCore';
 import type { NetNow } from '../types/generated/NetNow';
 import { netRings, route, siteColor, siteRings, skyLook, skyRoute, skyStrands, splashRings } from './stage/fx';
+import { MAP_PALETTES } from './stage/palette';
 import { audioCell, canListen, dimSites, favFilter, isNet, lensFilters, leaveNet, mixesNet, NET_BAND, NET_DOT_ID, netCountryOpts, netPhase, netQuery, netSiteDots, playingUuid, stepChannel, streamLabel } from './net';
 
 const radio: Filters = { ...NO_FILTERS, q: 'radio', langs: ['S'], regions: ['am'], countries: ['ARG'], sources: ['eibi'], site: 7, scan: 's1', lens: 'all' };
 const onNet: Filters = { ...radio, bands: [NET_BAND] };
+
+const PAL = MAP_PALETTES.dark;
 
 describe('NET band', () => {
   it('is on only when picked and internet radio is on', () => {
@@ -113,15 +116,15 @@ describe('NET band', () => {
     expect(dimSites(sites).map((s) => s.on)).toEqual([0, 0]);
     expect(dimSites(sites)[1]).toBe(sites[1]);
     // pink on the map, like the tuned station's pin; white when picked
-    expect(siteColor(dots[0], false, false)).toBe('rgba(255,122,196,1)');
-    expect(siteColor(dots[1], false, false)).toBe('rgba(255,122,196,0.8)');
-    expect(siteColor(dots[0], true, false)).toBe('#ffffff');
-    expect(siteColor(sites[0], false, false)).not.toContain('255,122,196');
+    expect(siteColor(PAL, dots[0], false, false)).toBe('rgba(255,122,196,1)');
+    expect(siteColor(PAL, dots[1], false, false)).toBe('rgba(255,122,196,0.8)');
+    expect(siteColor(PAL, dots[0], true, false)).toBe('#ffffff');
+    expect(siteColor(PAL, sites[0], false, false)).not.toContain('255,122,196');
   });
 
   it('beats while the internet station plays, rests while only tuned', () => {
     const at = { lat: -34.6, lon: -58.4 };
-    const tuned = netRings(at, false), playing = netRings(at, true);
+    const tuned = netRings(PAL, at, false), playing = netRings(PAL, at, true);
     expect(tuned).toHaveLength(1);
     expect(playing).toHaveLength(2);
     expect(Math.max(...playing.map((r) => r.maxR))).toBeGreaterThan(tuned[0].maxR);
@@ -131,28 +134,28 @@ describe('NET band', () => {
 
   it('routes an internet station home on a pink arc, a transmitter as a skywave, and beats it in amber', () => {
     const site = { lat: -34.6, lon: -58.4 }, qth = { lat: -33.45, lon: -70.67 };
-    const net = route(site, qth), sw = skyRoute(site, qth);
+    const net = route(PAL, site, qth), sw = skyRoute(site, qth);
     expect(net.path).toEqual({ site, rgb: '255,122,196' });
     expect(net.arcs[0].colors[0]).toContain('255,122,196');
     expect(net.sky).toBeNull();
     expect(sw.path).toEqual({ site });
     expect(sw.arcs).toEqual([]);
     expect(sw.sky!.hops).toBe(1);
-    expect(siteRings(site, false)).toHaveLength(1);
-    expect(siteRings(site, true).map((r) => r.rgb)).toEqual(['255,179,63', '255,179,63']);
+    expect(siteRings(PAL, site, false)).toHaveLength(1);
+    expect(siteRings(PAL, site, true).map((r) => r.rgb)).toEqual(['255,179,63', '255,179,63']);
   });
 
   it("lays the skywave's strands over its hops, the pulse brighter and quicker with the signal", () => {
     const sky = skyRoute({ lat: 52.5, lon: 13.4 }, { lat: -33.45, lon: -70.67 }).sky!;
-    const strands = skyStrands();
+    const strands = skyStrands(PAL);
     expect(strands).toHaveLength(2);
-    skyLook(strands, sky, 1);
+    skyLook(PAL, strands, sky, 1);
     const [base, pulse] = strands;
     expect(base.pts).toBe(sky.pts);
     expect(base.colors[0]).toContain('255,179,63');
     expect(base.gap).toBe(0);
     const weak = { ...pulse };
-    skyLook(strands, sky, 3);
+    skyLook(PAL, strands, sky, 3);
     expect(strands[1]).toBe(pulse); // in place: the globe knows a strand by the object
     expect(pulse.anim).toBeLessThan(weak.anim);
     expect(pulse.stroke!).toBeGreaterThan(weak.stroke!);
@@ -163,10 +166,10 @@ describe('NET band', () => {
 
   it('splashes where the skywave bounces, each as a pulse gets there', () => {
     const sky = skyRoute({ lat: 52.5, lon: 13.4 }, { lat: -33.45, lon: -70.67 }).sky!;
-    const strands = skyStrands();
-    skyLook(strands, sky, 2);
+    const strands = skyStrands(PAL);
+    skyLook(PAL, strands, sky, 2);
     const pulse = strands[1], cycle = pulse.dash + pulse.gap, period = cycle * pulse.anim;
-    const now = splashRings(sky, 2, 0), later = splashRings(sky, 2, 1300);
+    const now = splashRings(PAL, sky, 2, 0), later = splashRings(PAL, sky, 2, 1300);
     expect(now).toHaveLength(2 * sky.hops - 1);
     now.forEach(({ ring, at }, i) => {
       const b = sky.bounces[i];

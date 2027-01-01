@@ -35,6 +35,7 @@ import { useFolds } from './hooks/useFolds';
 import { useFavorites } from './hooks/useFavorites';
 import { findSite, oneOf, readFilters, readSiteRef, readString, usePersisted, type SiteRef } from './hooks/usePersisted';
 import { useDisplay } from './hooks/useDisplay';
+import { useTheme } from './theme';
 import { useBandScans, useScan } from './hooks/useScan';
 import { useRemote } from './hooks/useRemote';
 import { useUpdate } from './hooks/useUpdate';
@@ -102,6 +103,7 @@ export function App() {
   // the top bar's remote access lamp, in the desktop window (a browser is the remote)
   const { status: remote } = useRemote(api, api?.transport.kind === 'tauri' ? REMOTE_LAMP_MS : null);
   const display = useDisplay();
+  const theme = useTheme();
   const welcome = useWelcome();
   // the first-run dialog: until a QTH is chosen, after the welcome splash; Later puts it off
   // until the next start
@@ -704,6 +706,7 @@ export function App() {
               finale={finale}
               onSite={pickSite}
               siteLabel={siteLabel}
+              theme={theme.theme}
               mode={display.map}
               onMode={display.setMap}
             />
@@ -897,6 +900,7 @@ export function App() {
             rig={rig}
             update={update}
             display={display}
+            theme={theme}
             meta={meta}
             mine={mine}
             tab={sheet.tab}

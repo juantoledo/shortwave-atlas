@@ -12,7 +12,7 @@
 // half: a 2×2 average), and each frame draws the one at hand with 'low' (`image`).
 
 import { RAD, type Vec3 } from './geo';
-import { nightPixel } from './shade';
+import { nightPixel, type NightLook } from './shade';
 import type { GlobeTexture } from './texture';
 
 /** The night grid's width (half as tall), the masked lights' width and the smallest mipmap's. */
@@ -38,7 +38,7 @@ export class FlatTexture {
   private readonly shadeData: ImageData;
   private readonly maskData: ImageData;
 
-  constructor(private readonly tex: GlobeTexture) {
+  constructor(private readonly tex: GlobeTexture, private readonly look: NightLook) {
     this.levels = [canvas(tex.base.width, tex.base.height)];
     for (let c = this.levels[0]; c.width > MIP_W; ) this.levels.push((c = canvas(c.width / 2, c.height / 2)));
     const lw = Math.min(LIGHTS_W, tex.lights.width);
@@ -70,7 +70,7 @@ export class FlatTexture {
     const w = NIGHT_W, h = NIGHT_W / 2, n = w * h;
     const sg = this.shade.getContext('2d')!, mg = this.mask.getContext('2d')!;
     const shade = this.shadeData, mask = this.maskData, c = this.cells;
-    for (let k = 0; k < n; k++) nightPixel(c[k * 3], c[k * 3 + 1], c[k * 3 + 2], sun, shade.data, mask.data, k * 4);
+    for (let k = 0; k < n; k++) nightPixel(this.look, c[k * 3], c[k * 3 + 1], c[k * 3 + 2], sun, shade.data, mask.data, k * 4);
     sg.putImageData(shade, 0, 0);
     mg.putImageData(mask, 0, 0);
 

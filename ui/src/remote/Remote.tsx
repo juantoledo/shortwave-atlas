@@ -20,6 +20,7 @@ import { useScan } from '../hooks/useScan';
 import { oneOf, usePersisted } from '../hooks/usePersisted';
 import { fmtKhz, fmtStamp, I18nProvider, pickMessages, sLabel } from '../i18n';
 import { goTo } from '../page';
+import { useTheme } from '../theme';
 import type { Band } from '../types/generated/Band';
 import type { Candidate } from '../types/generated/Candidate';
 import type { FavoriteView } from '../types/generated/FavoriteView';
@@ -39,6 +40,7 @@ const HEARD = { ...NO_FILTERS, lens: 'heard', sort: 'recent' } as const;
 
 export function Remote() {
   const { api, info, rig, meter, status } = useCore();
+  useTheme();
   const t = useMemo(() => pickMessages(info?.lang, navigator.languages), [info?.lang]);
   useEffect(() => {
     document.documentElement.lang = t.locale;

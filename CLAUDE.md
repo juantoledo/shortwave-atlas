@@ -51,9 +51,13 @@ See README.md for layout and commands.
   Windows console). The Windows and macOS sidecars come from `assets/sidecars/build.py` (pinned
   versions; never commit the binaries).
 - UI strings go in `ui/src/i18n/en.ts` and `es.ts` (same keys; a test enforces it).
+- Themes (`ui/src/theme.ts`, `data-theme` on `<html>`): every CSS colour is a token in
+  `ui/src/tokens.css` with a dark and a light value, never a literal in the stylesheets (a test
+  enforces it). What a canvas or WebGL draws takes its colours from `stage/palette.ts`,
+  `geo/shade.ts` (`NIGHT_LOOKS`) and `geo/baseLayer.ts` (`BASE_LOOKS`).
 - The globe texture's base layer is drawn ahead of time: `ui/src/geo/baseLayer.ts`, run by
-  `npm --prefix ui run globe-base` into `ui/src/assets/globe/base.webp` (rerun it after changing
-  that file or `relief.jpg`). `relief.jpg` and `lights.jpg` come from `assets/make_globe_rasters.py`;
+  `npm --prefix ui run globe-base` into `ui/src/assets/globe/base.webp` and `base-light.webp` (rerun
+  it after changing that file or `relief.jpg`). `relief.jpg` and `lights.jpg` come from `assets/make_globe_rasters.py`;
   regenerate them all rather than editing the images.
 
 ## Commands

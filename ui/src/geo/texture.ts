@@ -1,15 +1,19 @@
-// The globe texture: the "receiver at night" look, in detail.
+// The globe texture, in detail: the "receiver at night" look, or a pale map in the light theme.
 //
 // Two static layers, loaded once and uploaded once:
-//   base:   ocean, graticule, coastal glow, land, shaded relief, borders and coastlines, drawn
-//           ahead of time from Natural Earth 50m (baseLayer.ts, ui/scripts/make_globe_base.ts);
+//   base:   ocean, graticule, coastal glow, land, shaded relief, borders and coastlines, one per
+//           theme, drawn ahead of time from Natural Earth 50m (baseLayer.ts, ui/scripts/make_globe_base.ts);
 //   lights: city lights (NASA Black Marble) tinted amber, here.
 // The night shading, the lights it reveals and the grey line are drawn by the globe's shader
 // from the sun's direction (night.ts), so the terminator moves continuously at no cost; the flat
 // map paints them on a copy (flatTexture.ts). Both views share one load (`shared`).
 
-import baseUrl from '../assets/globe/base.webp';
+import type { Theme } from '../theme';
+import darkUrl from '../assets/globe/base.webp';
+import lightUrl from '../assets/globe/base-light.webp';
 import lightsUrl from '../assets/globe/lights.jpg';
+
+const BASE_URLS: Record<Theme, string> = { dark: darkUrl, light: lightUrl };
 
 /** The textures' width for a screen whose shorter side is `screenMin` CSS px: 4096, or 2048 on
  *  a phone (either way up; PHONE's breakpoint), where the globe is a few hundred px across and the
@@ -63,7 +67,7 @@ function paintLights(c: HTMLCanvasElement, lights: HTMLImageElement) {
   g.globalCompositeOperation = 'source-over';
 }
 
-const built = new Map<number, Promise<GlobeTexture>>();
+const built = new Map<string, Promise<GlobeTexture>>();
 
 /** The texture's static layers, as canvases for `CanvasTexture`s. */
 export class GlobeTexture {
@@ -86,20 +90,23 @@ export class GlobeTexture {
     return () => this.restored.delete(f);
   }
 
-  /** `create`, once per width: switching between the globe and the flat map builds nothing again. */
-  static shared(width: number): Promise<GlobeTexture> {
-    let p = built.get(width);
+  /** `create`, once per width: switching between the globe and the flat map builds nothing again.
+   *  Only one theme's are kept (tens of MB each); going back to the other loads them again. */
+  static shared(width: number, theme: Theme): Promise<GlobeTexture> {
+    const key = `${theme}:${width}`;
+    for (const k of built.keys()) if (!k.startsWith(theme)) built.delete(k);
+    let p = built.get(key);
     if (!p) {
-      p = GlobeTexture.create(width);
-      p.catch(() => built.delete(width));
-      built.set(width, p);
+      p = GlobeTexture.create(width, theme);
+      p.catch(() => built.delete(key));
+      built.set(key, p);
     }
     return p;
   }
 
   /** Load the two rasters (lazily, ~0.8 MB) and make the layers. */
-  static async create(width: number): Promise<GlobeTexture> {
-    const [base, lights] = await Promise.all([loadImage(baseUrl), loadImage(lightsUrl)]);
+  static async create(width: number, theme: Theme): Promise<GlobeTexture> {
+    const [base, lights] = await Promise.all([loadImage(BASE_URLS[theme]), loadImage(lightsUrl)]);
     const w = width, h = width / 2;
     const b = scaled(base, w, h), l = canvas(w, h);
     return new GlobeTexture(b, l, () => {

@@ -734,6 +734,9 @@ export const en = {
     `Imported: ${added} new, ${updated} updated, ${same} unchanged${skipped ? `, ${skipped} skipped:` : '.'}`,
 
   displaySection: 'Display',
+  theme: 'Theme',
+  themeNames: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
+  themeHelp: 'Automatic follows the system: light or dark, as it changes. Saved on this device.',
   globeLayout: 'Globe',
   globeFull: 'Full window',
   globeFramed: 'Framed',

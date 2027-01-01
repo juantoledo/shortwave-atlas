@@ -21,6 +21,18 @@ export interface WindowCtl {
   onMaximized(cb: (max: boolean) => void): () => void;
 }
 
+/** Give the desktop window `color` behind the page (what shows at its edges while it is resized);
+ *  nothing in a browser. */
+export async function paintWindow(color: string): Promise<void> {
+  if (detectKind(window) !== 'tauri') return;
+  try {
+    const { getCurrentWindow } = await import('@tauri-apps/api/window');
+    await getCurrentWindow().setBackgroundColor(color);
+  } catch (e) {
+    console.warn('window background:', e);
+  }
+}
+
 /** The desktop window's controls; `null` in a browser. */
 export async function desktopWindow(): Promise<WindowCtl | null> {
   if (detectKind(window) !== 'tauri') return null;

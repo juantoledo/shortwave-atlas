@@ -1,5 +1,10 @@
 /* The design tokens and base rules both pages share: the full atlas (styles.css) and the
-   phone remote (remote/remote.css). */
+   phone remote (remote/remote.css). Every colour of the UI is here: dark (the "receiver at
+   night") on :root, light under data-theme="light" (theme.ts sets it), which gives each colour
+   token its own value (tokens.test.ts). The maps' colours are in geo/shade.ts, geo/baseLayer.ts
+   and components/stage/palette.ts.
+   A `-rgb` token is a colour's channels, for `rgba(var(--amber-rgb), 0.6)`: older webviews have
+   no `color-mix`. `--glow` and `--shade` scale the opacity of glows and drop shadows. */
 :root {
   --ink: #070d15;
   --panel: #0c1520;
@@ -43,6 +48,157 @@
   --font-freq: 'Goldman', var(--font-display);
   --weight-bold: 700;
   color-scheme: dark;
+
+  /* channels, for tints of the colours above */
+  --amber-rgb: 255, 179, 63;
+  --line-rgb: 140, 185, 230;
+  --cool-rgb: 127, 208, 255;
+  --warn-rgb: 255, 138, 122;
+  --net-rgb: 255, 122, 196;
+  --ham-rgb: 79, 200, 164;
+  --mine-rgb: 190, 160, 255;
+  --site-on-rgb: 255, 226, 160;
+  /* what is lit (lamps, bars, ticks, the dial's needle), where --amber is for words and edges */
+  --lamp: var(--amber);
+  --lamp-hot: #ffd28a;
+  --lamp-off: #3b4a5b;
+  --ring-off: #5b6c7f;
+  --off-text: #4b5b6c;
+  /* words on a fill of solid amber */
+  --on-amber: var(--ink);
+  /* the readout */
+  --freq: #fff;
+  --freq-rgb: 255, 255, 255;
+  --glow: 1;
+  --shade: 1;
+  --shadow-rgb: 0, 0, 0;
+  /* surfaces: the sky behind the globe, sunken boxes, popovers, controls over the map, a veil over
+     the stage, the frosted panels, what dims the window behind a dialog */
+  --stage-bg: radial-gradient(110% 85% at 50% 42%, #10243b 0%, #08121e 55%, #050a11 100%);
+  --top-fade: linear-gradient(rgba(7, 13, 21, 0.7), rgba(7, 13, 21, 0));
+  --well: #050a11;
+  --pop-rgb: 8, 14, 23;
+  --float-rgb: 6, 12, 20;
+  --float-a: 0.7;
+  --veil-rgb: 5, 10, 17;
+  --glass-rgb: 10, 19, 29;
+  --glass-a: 0.6;
+  --scrim: rgba(3, 7, 12, 0.6);
+  --btn-hover: #122031;
+  --drop-hover: #0f1a27;
+  --toast-bg: rgba(40, 14, 12, 0.94);
+  --toast-text: #ffb3a8;
+  /* on the map: what is behind the legend (the light map's night is too dark for its words), the
+     rim of a pin, the pulses of a scan */
+  --hud-bg: transparent;
+  --halo: rgba(7, 13, 21, 0.85);
+  --pin-off: #8a98a8;
+  --net-tag: rgb(255, 150, 210);
+  --net-flow-rgb: 255, 220, 238;
+  --pulse-core: rgba(255, 244, 215, 1);
+  --pulse-rgb: 255, 200, 110;
+  --pulse-ring: rgba(255, 224, 160, 0.95);
+  --finale-core: rgba(170, 245, 220, 0.95);
+  --twilight: #e0a3c8;
+  --night-bar: #3c5f86;
+  /* the tuning knob */
+  --knob-edge: radial-gradient(circle, transparent 60%, rgba(0, 0, 0, 0.35) 71%);
+  --knob-ring: repeating-conic-gradient(#2b3847 0deg 2.5deg, #121a24 2.5deg 6deg);
+  --knob-ring-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --knob-cap: radial-gradient(circle at 38% 30%, #3a4858, #1a2430 62%, #111821);
+  --knob-cap-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --knob-dimple: radial-gradient(circle at 40% 35%, #0a0f15, #1d2834);
+  --knob-dimple-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.08);
+  /* the audio waterfall: a dark screen in both themes (its palette starts at black) */
+  --wf-bg: #050a11;
+  --wf-veil: rgba(5, 10, 17, 0.9);
+  --wf-text: #8498ad;
+  --wf-mark: rgba(255, 255, 255, 0.7);
+}
+
+:root[data-theme='light'] {
+  --ink: #e6edf4;
+  --panel: #ffffff;
+  --panel-bg: #f7fafc;
+  --line: rgba(45, 85, 125, 0.17);
+  --line-strong: rgba(45, 85, 125, 0.36);
+  --text: #14222f;
+  --dim: #4a5f73;
+  --amber: #935500;
+  --amber-soft: rgba(235, 150, 10, 0.16);
+  --heat-1: rgba(226, 138, 0, 0.25);
+  --heat-2: rgba(226, 138, 0, 0.5);
+  --heat-3: rgba(214, 122, 0, 0.78);
+  --heat-4: #b85f00;
+  --cool: #0b679c;
+  --warn: #b3321f;
+  --net: rgb(188, 32, 120);
+  --net-text: rgb(165, 25, 103);
+  --net-line: rgba(200, 40, 130, 0.5);
+  --net-soft: rgba(200, 40, 130, 0.1);
+  --site-on: #c46a00;
+  --site-quiet: rgba(60, 90, 120, 0.6);
+  --band-bc: rgba(45, 85, 125, 0.38);
+  --band-bc-text: #42576b;
+  --band-ham: #12906a;
+  --band-ham-text: #0b6b4e;
+  --band-util: #8152cf;
+  --band-util-text: #6a3db8;
+  --mine: #6f45c4;
+  --band-gap: repeating-linear-gradient(135deg, rgba(45, 85, 125, 0.18) 0 2px, transparent 2px 6px);
+  color-scheme: light;
+
+  --amber-rgb: 224, 138, 0;
+  --line-rgb: 45, 85, 125;
+  --cool-rgb: 11, 120, 184;
+  --warn-rgb: 200, 62, 42;
+  --net-rgb: 205, 45, 135;
+  --ham-rgb: 18, 150, 110;
+  --mine-rgb: 120, 80, 205;
+  --site-on-rgb: 196, 106, 0;
+  --lamp: #e08a00;
+  --lamp-hot: #c46a00;
+  --lamp-off: #a9b8c6;
+  --ring-off: #8496a8;
+  --off-text: #93a3b2;
+  --on-amber: #ffffff;
+  --freq: #14222f;
+  --freq-rgb: 20, 34, 47;
+  --glow: 0.35;
+  --shade: 0.35;
+  --shadow-rgb: 30, 55, 85;
+  --stage-bg: radial-gradient(110% 85% at 50% 42%, #f8fbfe 0%, #e3edf6 55%, #d3e0ec 100%);
+  --top-fade: linear-gradient(rgba(230, 237, 244, 0.8), rgba(230, 237, 244, 0));
+  --well: #eaf0f6;
+  --pop-rgb: 255, 255, 255;
+  --float-rgb: 255, 255, 255;
+  --float-a: 0.88;
+  --veil-rgb: 247, 250, 252;
+  --glass-rgb: 250, 252, 254;
+  --glass-a: 0.76;
+  --scrim: rgba(40, 62, 86, 0.36);
+  --btn-hover: #e8f0f7;
+  --drop-hover: #eef4f9;
+  --toast-bg: rgba(255, 240, 237, 0.97);
+  --toast-text: #9c2818;
+  --hud-bg: rgba(247, 250, 252, 0.72);
+  --halo: rgba(255, 255, 255, 0.95);
+  --pin-off: #6c7f91;
+  --net-tag: rgb(165, 25, 103);
+  --net-flow-rgb: 255, 255, 255;
+  --pulse-core: rgba(226, 110, 0, 0.9);
+  --pulse-rgb: 236, 140, 20;
+  --pulse-ring: rgba(200, 100, 0, 0.95);
+  --finale-core: rgba(10, 130, 95, 0.9);
+  --twilight: #9c3f78;
+  --night-bar: #55779c;
+  --knob-edge: radial-gradient(circle, transparent 60%, rgba(40, 62, 86, 0.16) 71%);
+  --knob-ring: repeating-conic-gradient(#f4f8fb 0deg 2.5deg, #b3c2d0 2.5deg 6deg);
+  --knob-ring-shadow: 0 3px 10px rgba(30, 55, 85, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --knob-cap: radial-gradient(circle at 38% 30%, #ffffff, #e6edf3 62%, #cfdbe5);
+  --knob-cap-shadow: 0 2px 8px rgba(30, 55, 85, 0.3), inset 0 1px 0 #ffffff;
+  --knob-dimple: radial-gradient(circle at 40% 35%, #b9c7d4, #dde6ee);
+  --knob-dimple-shadow: inset 0 1px 2px rgba(30, 55, 85, 0.4), 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }

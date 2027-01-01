@@ -715,6 +715,9 @@ export const es: Messages = {
     `Importadas: ${added} nuevas, ${updated} actualizadas, ${same} sin cambios${skipped ? `, ${skipped} omitidas:` : '.'}`,
 
   displaySection: 'Pantalla',
+  theme: 'Tema',
+  themeNames: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
+  themeHelp: 'Automático sigue al sistema: claro u oscuro, según cambie. Se guarda en este dispositivo.',
   globeLayout: 'Globo',
   globeFull: 'Toda la ventana',
   globeFramed: 'Enmarcado',
