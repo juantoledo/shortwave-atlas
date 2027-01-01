@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.3](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.2...v0.21.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **eibi:** refresh the EiBi sked-b26.csv schedule ([759d175](https://github.com/juantoledo/shortwave-atlas/commit/759d175ef5ea7ba8fc8c5e8353b43dc13be6ce9e))
+* **eibi:** refresh the EiBi sked-b26.csv schedule ([a53ce5e](https://github.com/juantoledo/shortwave-atlas/commit/a53ce5ef162124574b020d283fd326a96472c751))
+
 ## [0.21.2](https://github.com/juantoledo/shortwave-atlas/compare/v0.21.1...v0.21.2) (2026-12-17)
 
 
